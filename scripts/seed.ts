@@ -54,8 +54,6 @@ const DEMO_GUESTS = [
   "Dương Ngọc Mai",
 ];
 
-const demoCode = (index: number) => `DEMO-${String(index + 1).padStart(3, "0")}`;
-
 async function main() {
   const categories = await sqliteRepo.listCategoriesWithItems(true);
 
@@ -82,22 +80,22 @@ async function main() {
   }
 
   const list = await sqliteRepo.listTickets({ page: 1, pageSize: 500 });
-  const byCode = new Map(list.items.map((ticket) => [ticket.code, ticket]));
   let created = 0;
   let reset = 0;
   let checkedIn = 0;
 
   for (let index = 0; index < DEMO_GUESTS.length; index += 1) {
-    const code = demoCode(index);
-    let ticket = byCode.get(code);
+    const guestName = DEMO_GUESTS[index];
+    const existing = list.items.find((ticket) => ticket.guestName === guestName);
 
+    let ticket = existing;
     if (!ticket) {
-      ticket = await sqliteRepo.createTicket({
-        code,
-        guestName: DEMO_GUESTS[index],
+      const [createdTicket] = await sqliteRepo.createTickets({
+        guestName,
         phone: index % 3 === 0 ? `09010000${String(index + 1).padStart(2, "0")}` : null,
         note: index === 0 ? "Khách mời khai mạc" : null,
       });
+      ticket = createdTicket;
       created += 1;
     } else if (ticket.orderedAt) {
       // Re-running seed frees demo tickets so the flow can be tested again.
@@ -107,6 +105,7 @@ async function main() {
       await sqliteRepo.releaseReservation(ticket.reservationToken);
     }
 
+    if (!ticket) continue;
     const fresh = await sqliteRepo.getTicketById(ticket.id);
     if (fresh && !fresh.checkedInAt) {
       await sqliteRepo.setTicketCheckIn(ticket.id, true);

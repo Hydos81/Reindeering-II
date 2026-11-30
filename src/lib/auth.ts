@@ -21,9 +21,6 @@ export function staffSecret() {
 export function sheetsSecret() {
   return secret("SHEETS_WEBHOOK_SECRET", "local-dev-sheets-secret-change-me");
 }
-export function zaloWebhookSecret() {
-  return secret("ZALO_WEBHOOK_SECRET", "local-dev-zalo-webhook-secret-change-me");
-}
 
 function digest(value: string) {
   return crypto.createHash("sha256").update(value).digest();

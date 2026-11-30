@@ -24,8 +24,12 @@ export async function POST(request: Request) {
       );
     }
 
-    const counts = await repo.bulkUpsertTickets(prepared.rows);
-    return NextResponse.json({ ok: true, ...counts, errors: prepared.errors });
+    const counts = await repo.importTicketGroups(prepared.rows);
+    return NextResponse.json({
+      ok: true,
+      ...counts,
+      errors: [...prepared.errors, ...counts.errors],
+    });
   } catch (error) {
     return apiError(error);
   }

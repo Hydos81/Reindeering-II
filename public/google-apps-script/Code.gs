@@ -1,173 +1,272 @@
 /**
- * Google Apps Script — đồng bộ danh sách vé từ Google Sheet về website.
- *
- * Cài đặt:
- * 1. Mở Sheet → Tiện ích mở rộng → Apps Script, dán toàn bộ file này.
- * 2. Cài đặt dự án → Thuộc tính tập lệnh, thêm:
- *      WEBHOOK_URL    = URL lấy trong trang /admin/connect
- *      WEBHOOK_SECRET = trùng SHEETS_WEBHOOK_SECRET trên máy chủ
- *      SHEET_NAME     = (tuỳ chọn) tên tab cần đồng bộ
- * 3. Lưu, chạy hàm syncTickets một lần để cấp quyền.
- * 4. Tải lại Sheet, dùng menu "Vé đêm nhạc" để đồng bộ hoặc cài trigger 5 phút.
- *
- * Định dạng mặc định: Mã vé | Tên khách | SĐT | Ghi chú.
- * Có thể có hoặc không có dòng tiêu đề.
+ * Google Apps Script — Automail Reindeering II: Giao thời
+ * Tự động đánh mã vé (RDR-XXX) qua webhook, ghi mã vé về Sheet,
+ * đánh dấu trạng thái ĐANG GỬI chống trùng, và gửi email xác nhận cho khách.
  */
 
-var HEADER_ALIASES = {
-  code: ["mave", "ma", "code", "ticket", "ticketcode", "sove"],
-  guestName: ["tenkhach", "ten", "name", "guest", "guestname", "hoten", "khach", "khachhang"],
-  phone: ["sdt", "phone", "dienthoai", "sodienthoai", "tel", "mobile"],
-  note: ["ghichu", "note", "notes"]
+var WEBHOOK_URL = PropertiesService.getScriptProperties().getProperty("WEBHOOK_URL") || "";
+var WEBHOOK_SECRET = PropertiesService.getScriptProperties().getProperty("WEBHOOK_SECRET") || "";
+var SHEET_NAME = PropertiesService.getScriptProperties().getProperty("SHEET_NAME") || "Câu trả lời biểu mẫu 1";
+var PROJECT_NAME = "Reindeering II: Giao thời";
+var TICKET_PRICE = 0;
+var ADMIN_EMAIL = "nguyenkhuyenspecial@gmail.com";
+var IN_PROGRESS = "ĐANG GỬI";
+
+var HEADERS = {
+  timestamp: "Dấu thời gian",
+  email: "Email cá nhân",
+  guestName: "Họ và tên của bạn",
+  phone: "Số điện thoại liên hệ",
+  quantity: "Số lượng vé bạn muốn mua",
+  note: "Bạn có câu hỏi…",
+  statusGmail: "Trạng thái gửi mail",
+  noteSystem: "Ghi chú hệ thống",
+  deliverySlot: "Khung giờ giao hàng",
+  address: "Địa chỉ nhà",
 };
 
-function onOpen() {
-  SpreadsheetApp.getUi()
-    .createMenu("Vé đêm nhạc")
-    .addItem("Đồng bộ vé ngay", "syncTickets")
-    .addItem("Cài tự động đồng bộ mỗi 5 phút", "installSyncTrigger")
-    .addItem("Xoá lịch tự động đồng bộ", "removeSyncTriggers")
-    .addToUi();
-}
+var OUT = {
+  codes: "Mã vé (hệ thống)",
+  status: "Trạng thái gửi mail",
+  warnings: "Cảnh báo",
+};
 
 function config_() {
-  var props = PropertiesService.getScriptProperties();
-  var url = (props.getProperty("WEBHOOK_URL") || "").trim();
-  var secret = (props.getProperty("WEBHOOK_SECRET") || "").trim();
-  var sheetName = (props.getProperty("SHEET_NAME") || "").trim();
-
-  if (!url) throw new Error("Chưa cấu hình WEBHOOK_URL trong Thuộc tính tập lệnh.");
-  if (!secret) throw new Error("Chưa cấu hình WEBHOOK_SECRET trong Thuộc tính tập lệnh.");
+  if (!WEBHOOK_URL) throw new Error("Chưa cấu hình WEBHOOK_URL trong Thuộc tính tập lệnh.");
+  if (!WEBHOOK_SECRET) throw new Error("Chưa cấu hình WEBHOOK_SECRET trong Thuộc tính tập lệnh.");
 
   var book = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = sheetName ? book.getSheetByName(sheetName) : book.getSheets()[0];
-  if (!sheet) throw new Error('Không tìm thấy tab "' + sheetName + '".');
+  var sheet = SHEET_NAME ? book.getSheetByName(SHEET_NAME) : book.getSheets()[0];
+  if (!sheet) throw new Error('Không tìm thấy tab "' + SHEET_NAME + '".');
 
-  return { url: url, secret: secret, sheet: sheet };
+  return { sheet: sheet, lastRow: sheet.getLastRow() };
 }
 
-function deaccent_(value) {
-  return String(value || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
-}
+function setup() {
+  var cfg = config_();
+  var sheet = cfg.sheet;
+  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
 
-function headerPositions_(row) {
-  var normalized = row.map(deaccent_);
-  var positions = {};
-  Object.keys(HEADER_ALIASES).forEach(function (field) {
-    for (var i = 0; i < normalized.length; i += 1) {
-      if (HEADER_ALIASES[field].indexOf(normalized[i]) !== -1) {
-        positions[field] = i;
-        break;
-      }
-    }
-  });
-  return positions.code !== undefined && positions.guestName !== undefined ? positions : null;
-}
-
-function readTickets_() {
-  var config = config_();
-  var values = config.sheet.getDataRange().getValues();
-  if (!values.length) return [];
-
-  var header = headerPositions_(values[0] || []);
-  var rows = [];
-  var seen = {};
-
-  for (var i = header ? 1 : 0; i < values.length; i += 1) {
-    var row = values[i] || [];
-    if (row.join("").trim() === "") continue;
-
-    var code = String(header ? row[header.code] : row[0] || "")
-      .trim().toUpperCase().replace(/\s+/g, "");
-    var guestName = String(header ? row[header.guestName] : row[1] || "").trim();
-    if (!code || !guestName || seen[code]) continue;
-    seen[code] = true;
-
-    rows.push({
-      code: code,
-      guestName: guestName,
-      phone: String((header && header.phone !== undefined ? row[header.phone] : row[2]) || "").trim(),
-      note: String((header && header.note !== undefined ? row[header.note] : row[3]) || "").trim()
-    });
-  }
-  return rows;
-}
-
-function postChunk_(config, rows) {
-  var response = UrlFetchApp.fetch(config.url, {
-    method: "post",
-    contentType: "application/json",
-    headers: { "x-sheets-secret": config.secret },
-    payload: JSON.stringify({ rows: rows }),
-    muteHttpExceptions: true
-  });
-  var status = response.getResponseCode();
-  var body = response.getContentText();
-  var data;
-  try { data = JSON.parse(body); } catch (error) { data = { error: body }; }
-
-  if (status < 200 || status >= 300) {
-    throw new Error("Webhook trả về lỗi " + status + ": " + (data.error || body || "không rõ"));
-  }
-  return data;
-}
-
-function syncTickets() {
-  var lock = LockService.getScriptLock();
-  if (!lock.tryLock(10000)) {
-    throw new Error("Đang có một lần đồng bộ khác chạy. Vui lòng thử lại sau.");
+  if (findCol_(headers, OUT.codes) < 0) {
+    sheet.insertColumnAfter(sheet.getLastColumn());
+    sheet.getRange(1, sheet.getLastColumn()).setValue(OUT.codes);
+    headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
   }
 
+  if (findCol_(headers, OUT.status) < 0) {
+    sheet.insertColumnAfter(sheet.getLastColumn());
+    sheet.getRange(1, sheet.getLastColumn()).setValue(OUT.status);
+    headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  }
+
+  if (findCol_(headers, OUT.warnings) < 0) {
+    sheet.insertColumnAfter(sheet.getLastColumn());
+    sheet.getRange(1, sheet.getLastColumn()).setValue(OUT.warnings);
+  }
+
+  Logger.log("Đã tạo cột hệ thống thành công.");
+}
+
+function processRow_(sheet, row, allowInProgress) {
+  var lastCol = sheet.getLastColumn();
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  var values = sheet.getRange(row, 1, 1, lastCol).getValues()[0];
+
+  var colOf = function (name) {
+    for (var i = 0; i < headers.length; i++) if (headers[i] === name) return i;
+    return -1;
+  };
+  var getStr = function (name) {
+    var i = colOf(name);
+    return i < 0 ? "" : String(values[i] == null ? "" : values[i]).trim();
+  };
+  var setCell = function (name, value) {
+    var c = findCol_(headers, name);
+    if (c > 0) sheet.getRange(row, c).setValue(value);
+  };
+
+  var status = getStr(OUT.status);
+  var shouldRetry = status.indexOf("LỖI") === 0 || (allowInProgress && status === IN_PROGRESS);
+  if (status !== "" && !shouldRetry) return;
+
+  var timestamp = getStr(HEADERS.timestamp);
+  var email = getStr(HEADERS.email);
+  var name = getStr(HEADERS.guestName);
+  var phone = getStr(HEADERS.phone);
+  var quantityStr = getStr(HEADERS.quantity);
+  var note = getStr(HEADERS.note);
+  var deliverySlot = getStr(HEADERS.deliverySlot);
+  var address = getStr(HEADERS.address);
+
+  if (!name) {
+    setCell(OUT.status, "LỖI: Thiếu tên khách");
+    return;
+  }
+
+  var quantity = 1;
+  if (quantityStr && !isNaN(Number(quantityStr))) {
+    quantity = Math.max(1, Math.min(50, Math.trunc(Number(quantityStr))));
+  }
+
+  // Đánh dấu đang gửi trước khi gọi webhook để tránh gửi trùng nếu script bị gián đoạn.
+  setCell(OUT.status, IN_PROGRESS);
+  SpreadsheetApp.flush();
+
+  var codes = [];
   try {
-    var config = config_();
-    var rows = readTickets_();
-    if (rows.length === 0) {
-      throw new Error("Không tìm thấy dòng hợp lệ. Cần ít nhất cột Mã vé và Tên khách.");
-    }
-    if (rows.length > 2000) throw new Error("Mỗi lần chỉ đồng bộ tối đa 2.000 vé.");
+    var response = UrlFetchApp.fetch(WEBHOOK_URL, {
+      method: "post",
+      contentType: "application/json",
+      headers: { "x-sheets-secret": WEBHOOK_SECRET },
+      payload: JSON.stringify({
+        rows: [{
+          sourceKey: timestamp || ("row-" + row),
+          guestName: name,
+          phone: phone,
+          email: email,
+          quantity: quantity,
+          note: note,
+        }],
+      }),
+      muteHttpExceptions: true,
+    });
 
-    var inserted = 0, updated = 0, skipped = 0, warnings = [];
-    var chunkSize = 400;
-    for (var start = 0; start < rows.length; start += chunkSize) {
-      var result = postChunk_(config, rows.slice(start, start + chunkSize));
-      inserted += Number(result.inserted || 0);
-      updated += Number(result.updated || 0);
-      skipped += Number(result.skipped || 0);
-      if (Array.isArray(result.errors)) warnings = warnings.concat(result.errors);
-      Utilities.sleep(250);
+    var code = response.getResponseCode();
+    var body = response.getContentText();
+    var data;
+    try { data = JSON.parse(body); } catch (e) { data = { error: body }; }
+
+    if (code < 200 || code >= 300) {
+      setCell(OUT.status, "LỖI: Webhook " + code + " " + (data && data.error ? data.error : ""));
+      return;
     }
 
-    var message =
-      "Đồng bộ xong " + rows.length + " vé.\n" +
-      "Thêm mới: " + inserted + "\n" +
-      "Cập nhật: " + updated + "\n" +
-      "Bỏ qua: " + skipped;
-    if (warnings.length) message += "\n\nCảnh báo:\n" + warnings.slice(0, 10).join("\n");
-
-    try {
-      SpreadsheetApp.getUi().alert(message);
-    } catch (uiError) {
-      Logger.log(message);
+    if (data.results && data.results.length) {
+      codes = data.results[0].codes || [];
+    } else if (data.codes && data.codes.length) {
+      codes = data.codes;
+    } else if (data.groups && data.groups.length) {
+      data.groups.forEach(function (g) {
+        if (g.codes) codes = codes.concat(g.codes);
+      });
     }
+  } catch (e) {
+    setCell(OUT.status, "LỖI: " + e.message);
+    return;
+  }
+
+  if (codes && codes.length > 0) {
+    setCell(OUT.codes, codes.join(", "));
+    sendConfirmationEmails_(codes, email, name, phone, quantity, note, deliverySlot, address);
+    setCell(OUT.status, "Đã gửi (" + codes.length + " vé)");
+  } else {
+    setCell(OUT.status, "LỖI: Webhook không trả mã vé");
+  }
+}
+
+function sendConfirmationEmails_(codes, email, name, phone, quantity, note, deliverySlot, address) {
+  var subject = "Xác nhận đặt vé – " + PROJECT_NAME;
+  var lines = [
+    "<p>Kính gửi <b>" + escapeHtml_(name) + "</b>,</p>",
+    "<p>Cảm ơn bạn đã đặt vé cho <b>" + PROJECT_NAME + "</b>.</p>",
+    "<ul>",
+    "<li><b>Số điện thoại:</b> " + escapeHtml_(phone || "—") + "</li>",
+    "<li><b>Email:</b> " + escapeHtml_(email || "—") + "</li>",
+    "<li><b>Số lượng vé:</b> " + quantity + " vé</li>",
+    "<li><b>Mã vé:</b><br/>" + codes.map(function (c) { return "<code>" + escapeHtml_(c) + "</code>"; }).join("<br/>") + "</li>",
+  ];
+  if (deliverySlot) lines.push("<li><b>Khung giờ giao hàng:</b> " + escapeHtml_(deliverySlot) + "</li>");
+  if (address) lines.push("<li><b>Địa chỉ giao hàng:</b> " + escapeHtml_(address) + "</li>");
+  lines.push("</ul>");
+  if (note) lines.push("<p><b>Ghi chú:</b> " + escapeHtml_(note) + "</p>");
+  lines.push("<p>Mỗi mã vé tương ứng 1 phần nước, dùng 1 lần tại quầy.</p>");
+
+  var html = lines.join("\n");
+  var plain = stripHtml_(html);
+
+  if (email) {
+    MailApp.sendEmail({ to: email, subject: subject, plainBody: plain, htmlBody: html });
+  } else {
+    MailApp.sendEmail({ to: ADMIN_EMAIL, subject: "[CLB] " + subject + " - " + name, plainBody: plain, htmlBody: html });
+  }
+}
+
+function escapeHtml_(value) {
+  return String(value == null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function stripHtml_(html) {
+  if (!html) return "";
+  return String(html).replace(/<[^>]*>/g, "\n").replace(/&nbsp;/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+function findCol_(headers, name) {
+  for (var i = 0; i < headers.length; i++) {
+    if (headers[i] && String(headers[i]).trim() === name) return i + 1;
+  }
+  return -1;
+}
+
+function syncAndSend() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return;
+  try {
+    var cfg = config_();
+    var sheet = cfg.sheet;
+    var lastRow = cfg.lastRow;
+    if (lastRow < 2) return;
+    for (var row = 2; row <= lastRow; row++) {
+      processRow_(sheet, row, false);
+    }
+  } catch (e) {
+    Logger.log("syncAndSend error: " + e);
   } finally {
     lock.releaseLock();
   }
 }
 
-function installSyncTrigger() {
-  removeSyncTriggers();
-  ScriptApp.newTrigger("syncTickets").timeBased().everyMinutes(5).create();
-  SpreadsheetApp.getUi().alert("Đã cài tự động đồng bộ mỗi 5 phút.");
+function retryFailedRows() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return;
+  try {
+    var cfg = config_();
+    var sheet = cfg.sheet;
+    var lastRow = cfg.lastRow;
+    if (lastRow < 2) return;
+    for (var row = 2; row <= lastRow; row++) {
+      processRow_(sheet, row, true);
+    }
+  } catch (e) {
+    Logger.log("retryFailedRows error: " + e);
+  } finally {
+    lock.releaseLock();
+  }
 }
 
-function removeSyncTriggers() {
-  ScriptApp.getProjectTriggers().forEach(function (trigger) {
-    if (trigger.getHandlerFunction() === "syncTickets") ScriptApp.deleteTrigger(trigger);
-  });
+function installRetryTrigger() {
+  var triggers = ScriptApp.getProjectTriggers();
+  for (var i = 0; i < triggers.length; i++) {
+    if (triggers[i].getHandlerFunction() === "retryFailedRows") {
+      ScriptApp.deleteTrigger(triggers[i]);
+    }
+  }
+  ScriptApp.newTrigger("retryFailedRows").timeBased().everyMinutes(15).create();
+  Logger.log("Đã cài trigger tự động thử lại mỗi 15 phút.");
+}
+
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu("Vé Reindeering")
+    .addItem("Đồng bộ & gửi vé", "syncAndSend")
+    .addItem("Thử lại dòng lỗi", "retryFailedRows")
+    .addItem("Cài tự động thử lại (15 phút)", "installRetryTrigger")
+    .addToUi();
+}
+
+function testWebhook() {
+  var cfg = config_();
+  var sheet = cfg.sheet;
+  if (sheet.getLastRow() < 2) return;
+  processRow_(sheet, 2, true);
+  Logger.log("Đã test webhook cho dòng 2.");
 }

@@ -30,8 +30,14 @@ import { Modal } from "@/components/Modal";
 import { Toast } from "@/components/Toast";
 import type { NoticeTone } from "@/components/Toast";
 import { ApiClientError, apiFetch } from "@/lib/client";
-import { EVENT_TAGLINE, EVENT_VENUE, RESERVATION_MINUTES } from "@/lib/config";
-import { INVALID_REASON_LABEL, cn, formatTime, normalizeCode, shortId } from "@/lib/format";
+import { EVENT_VENUE, RESERVATION_MINUTES } from "@/lib/config";
+import {
+  INVALID_REASON_LABEL,
+  cn,
+  formatOrderNo,
+  formatTime,
+  normalizeCode,
+} from "@/lib/format";
 import type {
   CategoryWithItems,
   InvalidTicket,
@@ -53,6 +59,7 @@ type Reservation = {
 
 type PlacedOrder = {
   id: string;
+  orderNo: number;
   guestToken: string;
   guestName: string;
   seat: string;
@@ -845,7 +852,7 @@ export function GuestOrder() {
                       Mã đơn
                     </p>
                     <p className="font-mono text-lg font-bold text-ink">
-                      #{shortId(placed.id)}
+                      #{formatOrderNo(placed.orderNo)}
                     </p>
                   </div>
                   <div className="text-right">
@@ -910,7 +917,6 @@ export function GuestOrder() {
         <Brand />
         <span className="hidden items-center gap-2 rounded-full border border-line bg-paper/70 px-3 py-1.5 text-[11px] font-semibold text-muted sm:inline-flex">
           <Sparkles className="size-3.5 text-gold" />
-          {EVENT_TAGLINE}
         </span>
       </header>
 
@@ -918,7 +924,7 @@ export function GuestOrder() {
         <section className="fade-up">
           <div className="inline-flex items-center gap-2 rounded-full border border-terracotta/20 bg-terracotta/5 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-terracotta">
             <Music2 className="size-3.5" />
-            Đêm nhạc thiện nguyện
+            Reindeering II · Giao thời
           </div>
           <h1 className="mt-5 max-w-xl font-display text-[3.35rem] font-semibold leading-[0.98] tracking-tight text-ink sm:text-6xl lg:text-[4.4rem]">
             Một tấm vé,
@@ -1049,7 +1055,7 @@ export function GuestOrder() {
                                 }}
                                 value={code}
                                 onChange={(event) => changeCode(index, event.target.value)}
-                                placeholder={index === 0 ? "VE-XXXX" : "Thêm mã vé"}
+                                placeholder={index === 0 ? "RDR-XXX" : "Thêm mã vé"}
                                 autoCapitalize="characters"
                                 spellCheck={false}
                                 maxLength={40}
@@ -1166,7 +1172,6 @@ export function GuestOrder() {
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-5 text-[11px] text-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <p className="flex items-center gap-1.5">
             <Heart className="size-3.5 text-terracotta" />
-            {EVENT_TAGLINE}
           </p>
           <p>Nếu cần hỗ trợ, bạn vui lòng liên hệ nhân sự tại quán.</p>
         </div>

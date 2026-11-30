@@ -1,12 +1,12 @@
-import { isValidCode, normalizeCode } from "./format";
-import type { TicketInput } from "./types";
+import type { TicketImportRow } from "./types";
 
-export type ParsedTicketSheet = { rows: TicketInput[]; errors: string[] };
+export type ParsedTicketSheet = { rows: TicketImportRow[]; errors: string[] };
 
 const ALIASES: Record<string, string[]> = {
-  code: ["mave", "ma", "code", "ticket", "ticketcode", "sove"],
   guestName: ["tenkhach", "ten", "name", "guest", "guestname", "hoten", "khach", "khachhang"],
   phone: ["sdt", "phone", "dienthoai", "sodienthoai", "tel", "mobile"],
+  email: ["email", "mail", "gmail"],
+  quantity: ["soluong", "soluongve", "quantity", "qty", "sove"],
   note: ["ghichu", "note", "notes"],
 };
 
@@ -47,15 +47,20 @@ function detectHeader(cells: string[]) {
     const index = normalized.findIndex((cell) => aliases.includes(cell));
     if (index >= 0) positions[field] = index;
   }
-  return positions.code !== undefined && positions.guestName !== undefined ? positions : null;
+  return positions.guestName !== undefined ? positions : null;
+}
+
+function readQuantity(value: string) {
+  const parsed = Number.parseInt(value.replace(/[^\d]/g, ""), 10);
+  if (!Number.isFinite(parsed) || parsed < 1) return 1;
+  return Math.min(50, parsed);
 }
 
 // Accepts TSV (pasted from Sheets), CSV, semicolon-separated data, with or
 // without a header row. Quoted fields and doubled quotes are supported.
 export function parseTicketSheet(text: string): ParsedTicketSheet {
   const errors: string[] = [];
-  const rows: TicketInput[] = [];
-  const seen = new Set<string>();
+  const rows: TicketImportRow[] = [];
   const lines = text
     .replace(/\r\n/g, "\n")
     .replace(/\r/g, "\n")
@@ -74,33 +79,27 @@ export function parseTicketSheet(text: string): ParsedTicketSheet {
     const cell = (key: string, fallback: number) =>
       header?.[key] !== undefined ? cells[header[key]] || "" : cells[fallback] || "";
 
-    const code = normalizeCode(cell("code", 0));
-    const guestName = cell("guestName", 1).trim();
+    const guestName = cell("guestName", 0).trim();
     const lineNumber = index + 1;
 
-    if (!code) {
-      errors.push(`Dòng ${lineNumber}: thiếu mã vé.`);
-    } else if (!guestName) {
+    if (!guestName) {
       errors.push(`Dòng ${lineNumber}: thiếu tên khách.`);
-    } else if (!isValidCode(code)) {
-      errors.push(`Dòng ${lineNumber}: mã vé "${code}" không hợp lệ.`);
-    } else if (seen.has(code)) {
-      errors.push(`Dòng ${lineNumber}: mã vé "${code}" bị trùng.`);
-    } else {
-      seen.add(code);
-      rows.push({
-        code,
-        guestName,
-        phone: cell("phone", 2).trim() || null,
-        note: cell("note", 3).trim() || null,
-      });
+      continue;
     }
+
+    rows.push({
+      guestName,
+      phone: cell("phone", 1).trim() || null,
+      email: cell("email", 2).trim() || null,
+      quantity: readQuantity(cell("quantity", 3)),
+      note: cell("note", 4).trim() || null,
+    });
   }
 
   if (rows.length === 0 && errors.length === 0) errors.push("Không tìm thấy dòng dữ liệu hợp lệ.");
   return { rows, errors };
 }
 
-export const SAMPLE_SHEET = `Mã vé\tTên khách\tSĐT\tGhi chú
-VE-A1B2\tNguyễn Minh Anh\t0901234567\tKhách mời
-VE-C3D4\tTrần Thu Hà\t\tBàn gần sân khấu`;
+export const SAMPLE_SHEET = `Tên khách\tSĐT\tEmail\tSố lượng\tGhi chú
+Nguyễn Minh Anh\t0901234567\tminhanh@example.com\t2\tKhách mời
+Trần Thu Hà\t0912345678\tthuha@example.com\t1\tBàn gần sân khấu`;

@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { normalizeCode } from "../format";
+import { formatTicketNo, normalizeCode } from "../format";
 import { newId, newToken, nowIso } from "../ids";
 import type {
   BulkTicketResult,
@@ -15,16 +15,18 @@ import type {
   ReserveResult,
   Stats,
   Ticket,
-  TicketInput,
+  TicketCreateInput,
+  TicketImportRow,
   TicketListParams,
   TicketListResult,
 } from "../types";
 import type { Repo } from "./interface";
 
 type TicketRow = {
-  id: string; code: string; guest_name: string; phone: string | null; note: string | null;
-  checked_in_at: string | null; ordered_at: string | null; order_id: string | null;
-  reserved_at: string | null; reservation_token: string | null;
+  id: string; code: string; ticket_no: number; guest_name: string; phone: string | null;
+  email: string | null; note: string | null; source_key: string | null;
+  group_index: number | null; checked_in_at: string | null; ordered_at: string | null;
+  order_id: string | null; reserved_at: string | null; reservation_token: string | null;
   created_at: string; updated_at: string;
 };
 type CategoryRow = { id: string; name: string; sort_order: number; created_at: string };
@@ -33,8 +35,8 @@ type MenuRow = {
   image_url: string | null; is_available: number; sort_order: number; created_at: string;
 };
 type OrderRow = {
-  id: string; guest_name: string; seat: string; status: OrderStatus; guest_token: string;
-  zalo_message_id: string | null; created_at: string; done_at: string | null;
+  id: string; order_no: number; guest_name: string; seat: string; status: OrderStatus;
+  guest_token: string; created_at: string; done_at: string | null;
   delivered_at: string | null;
 };
 type ItemRow = {
@@ -68,25 +70,101 @@ function db() {
       created_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS tickets (
       id TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE COLLATE NOCASE,
-      guest_name TEXT NOT NULL, phone TEXT, note TEXT,
+      ticket_no INTEGER NOT NULL, guest_name TEXT NOT NULL, phone TEXT, email TEXT, note TEXT,
+      source_key TEXT, group_index INTEGER,
       checked_in_at TEXT, ordered_at TEXT, order_id TEXT, reserved_at TEXT, reservation_token TEXT,
       created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS orders (
-      id TEXT PRIMARY KEY, guest_name TEXT NOT NULL, seat TEXT NOT NULL,
+      id TEXT PRIMARY KEY, order_no INTEGER NOT NULL, guest_name TEXT NOT NULL, seat TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'new', guest_token TEXT NOT NULL UNIQUE,
-      zalo_message_id TEXT, created_at TEXT NOT NULL, done_at TEXT, delivered_at TEXT);
+      created_at TEXT NOT NULL, done_at TEXT, delivered_at TEXT);
     CREATE TABLE IF NOT EXISTS order_items (
       id TEXT PRIMARY KEY, order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
       ticket_id TEXT NOT NULL UNIQUE, ticket_code TEXT NOT NULL, menu_item_id TEXT,
       item_name TEXT NOT NULL, item_image_url TEXT, quantity INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS push_subscriptions (
+      id TEXT PRIMARY KEY, endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL,
+      auth TEXT NOT NULL, user_agent TEXT, created_at TEXT NOT NULL, last_seen_at TEXT NOT NULL);
     CREATE INDEX IF NOT EXISTS idx_tickets_code ON tickets(code);
     CREATE INDEX IF NOT EXISTS idx_tickets_reservation ON tickets(reservation_token);
     CREATE INDEX IF NOT EXISTS idx_menu_category ON menu_items(category_id);
     CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
   `);
+  migrate(connection);
   return connection;
+}
+
+function columnNames(database: DatabaseSync, table: string) {
+  return new Set(
+    (database.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>).map(
+      (row) => row.name,
+    ),
+  );
+}
+
+// Bring databases created by older versions up to the current schema, then
+// assign sequential ticket/order numbers to legacy rows.
+function migrate(database: DatabaseSync) {
+  const ticketColumns = columnNames(database, "tickets");
+  if (!ticketColumns.has("ticket_no")) database.exec("ALTER TABLE tickets ADD COLUMN ticket_no INTEGER");
+  if (!ticketColumns.has("email")) database.exec("ALTER TABLE tickets ADD COLUMN email TEXT");
+  if (!ticketColumns.has("source_key")) database.exec("ALTER TABLE tickets ADD COLUMN source_key TEXT");
+  if (!ticketColumns.has("group_index")) database.exec("ALTER TABLE tickets ADD COLUMN group_index INTEGER");
+
+  const orderColumns = columnNames(database, "orders");
+  if (!orderColumns.has("order_no")) database.exec("ALTER TABLE orders ADD COLUMN order_no INTEGER");
+  if (orderColumns.has("zalo_message_id")) database.exec("ALTER TABLE orders DROP COLUMN zalo_message_id");
+
+  const legacyTickets = database
+    .prepare("SELECT id FROM tickets WHERE ticket_no IS NULL ORDER BY created_at ASC, id ASC")
+    .all() as Array<{ id: string }>;
+  if (legacyTickets.length > 0) {
+    let next = (database.prepare("SELECT COALESCE(MAX(ticket_no), 0) AS value FROM tickets").get() as {
+      value: number;
+    }).value;
+    const update = database.prepare("UPDATE tickets SET ticket_no = ?, code = ? WHERE id = ?");
+    database.exec("BEGIN IMMEDIATE");
+    try {
+      for (const row of legacyTickets) {
+        next += 1;
+        update.run(next, formatTicketNo(next), row.id);
+      }
+      database.exec("COMMIT");
+    } catch (error) {
+      database.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  const legacyOrders = database
+    .prepare("SELECT id FROM orders WHERE order_no IS NULL ORDER BY created_at ASC, id ASC")
+    .all() as Array<{ id: string }>;
+  if (legacyOrders.length > 0) {
+    let next = (database.prepare("SELECT COALESCE(MAX(order_no), 0) AS value FROM orders").get() as {
+      value: number;
+    }).value;
+    const update = database.prepare("UPDATE orders SET order_no = ? WHERE id = ?");
+    database.exec("BEGIN IMMEDIATE");
+    try {
+      for (const row of legacyOrders) {
+        next += 1;
+        update.run(next, row.id);
+      }
+      database.exec("COMMIT");
+    } catch (error) {
+      database.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  database.exec(`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_tickets_ticket_no ON tickets(ticket_no);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_tickets_source_group
+      ON tickets(source_key, group_index) WHERE source_key IS NOT NULL;
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_order_no ON orders(order_no);
+  `);
 }
 
 type Param = string | number | null;
@@ -107,9 +185,10 @@ function transaction<T>(fn: () => T): T {
 }
 
 const toTicket = (row: TicketRow): Ticket => ({
-  id: row.id, code: row.code, guestName: row.guest_name, phone: row.phone, note: row.note,
-  checkedInAt: row.checked_in_at, orderedAt: row.ordered_at, orderId: row.order_id,
-  reservedAt: row.reserved_at, reservationToken: row.reservation_token,
+  id: row.id, code: row.code, ticketNo: row.ticket_no, guestName: row.guest_name,
+  phone: row.phone, email: row.email, note: row.note, sourceKey: row.source_key,
+  groupIndex: row.group_index, checkedInAt: row.checked_in_at, orderedAt: row.ordered_at,
+  orderId: row.order_id, reservedAt: row.reserved_at, reservationToken: row.reservation_token,
   createdAt: row.created_at, updatedAt: row.updated_at,
 });
 const toCategory = (row: CategoryRow): Category => ({
@@ -132,8 +211,8 @@ function orderItems(orderId: string) {
 }
 function hydrateOrder(row: OrderRow): Order {
   return {
-    id: row.id, guestName: row.guest_name, seat: row.seat, status: row.status,
-    guestToken: row.guest_token, zaloMessageId: row.zalo_message_id,
+    id: row.id, orderNo: row.order_no, guestName: row.guest_name, seat: row.seat,
+    status: row.status, guestToken: row.guest_token,
     createdAt: row.created_at, doneAt: row.done_at, deliveredAt: row.delivered_at,
     items: orderItems(row.id),
   };
@@ -189,30 +268,36 @@ export const sqliteRepo: Repo = {
     return all<TicketRow>(`SELECT * FROM tickets WHERE code IN (${placeholders})`, ...normalized).map(toTicket);
   },
 
-  async createTicket(input: TicketInput) {
-    const code = normalizeCode(input.code);
-    if (ticketByCode(code)) throw new Error("TICKET_EXISTS");
-    const id = newId();
-    const now = nowIso();
-    run(
-      `INSERT INTO tickets (id, code, guest_name, phone, note, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      id, code, input.guestName.trim(), input.phone?.trim() || null,
-      input.note?.trim() || null, now, now,
-    );
-    return (await this.getTicketById(id))!;
+  async createTickets(input: TicketCreateInput) {
+    return transaction(() => {
+      const quantity = Math.min(50, Math.max(1, Math.trunc(input.quantity || 1)));
+      const now = nowIso();
+      const ids: string[] = [];
+      let next =
+        one<{ value: number }>("SELECT COALESCE(MAX(ticket_no), 0) AS value FROM tickets")?.value || 0;
+      for (let index = 0; index < quantity; index += 1) {
+        next += 1;
+        const id = newId();
+        run(
+          `INSERT INTO tickets (id, code, ticket_no, guest_name, phone, email, note, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          id, formatTicketNo(next), next, input.guestName.trim(),
+          input.phone?.trim() || null, input.email?.trim() || null,
+          input.note?.trim() || null, now, now,
+        );
+        ids.push(id);
+      }
+      return ids.map((id) => toTicket(one<TicketRow>("SELECT * FROM tickets WHERE id = ?", id)!));
+    });
   },
 
   async updateTicket(id, input) {
     const existing = one<TicketRow>("SELECT * FROM tickets WHERE id = ?", id);
     if (!existing) return null;
-    const code = normalizeCode(input.code);
-    const duplicate = ticketByCode(code);
-    if (duplicate && duplicate.id !== id) throw new Error("TICKET_EXISTS");
     run(
-      `UPDATE tickets SET code = ?, guest_name = ?, phone = ?, note = ?, updated_at = ? WHERE id = ?`,
-      code, input.guestName.trim(), input.phone?.trim() || null,
-      input.note?.trim() || null, nowIso(), id,
+      `UPDATE tickets SET guest_name = ?, phone = ?, email = ?, note = ?, updated_at = ? WHERE id = ?`,
+      input.guestName.trim(), input.phone?.trim() || null,
+      input.email?.trim() || null, input.note?.trim() || null, nowIso(), id,
     );
     return this.getTicketById(id);
   },
@@ -221,44 +306,58 @@ export const sqliteRepo: Repo = {
     return Number(run("DELETE FROM tickets WHERE id = ?", id).changes) > 0;
   },
 
-  async bulkUpsertTickets(rows: TicketInput[]): Promise<BulkTicketResult> {
+  async importTicketGroups(rows: TicketImportRow[]): Promise<BulkTicketResult> {
     return transaction(() => {
-      const unique = new Map<string, TicketInput>();
+      const groups: BulkTicketResult["groups"] = [];
+      const errors: string[] = [];
+      let inserted = 0;
       let skipped = 0;
-      for (const row of rows) {
-        const code = normalizeCode(row.code);
-        if (!code || !row.guestName?.trim() || unique.has(code)) {
+      const now = nowIso();
+      const insert = db().prepare(
+        `INSERT INTO tickets
+           (id, code, ticket_no, guest_name, phone, email, note, source_key, group_index,
+            created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      );
+      let next =
+        one<{ value: number }>("SELECT COALESCE(MAX(ticket_no), 0) AS value FROM tickets")?.value || 0;
+
+      for (const [position, row] of rows.entries()) {
+        const guestName = row.guestName?.trim() || "";
+        if (!guestName) {
+          errors.push(`Dòng ${position + 1}: thiếu tên khách.`);
           skipped += 1;
           continue;
         }
-        unique.set(code, { ...row, code });
+        const quantity = Math.min(50, Math.max(1, Math.trunc(row.quantity || 1)));
+        const sourceKey = row.sourceKey?.trim() || null;
+
+        // Re-running an import must return the codes already handed out.
+        if (sourceKey) {
+          const existing = all<{ code: string }>(
+            `SELECT code FROM tickets WHERE source_key = ? ORDER BY group_index ASC`,
+            sourceKey,
+          );
+          if (existing.length > 0) {
+            groups.push({ sourceKey, codes: existing.map((ticket) => ticket.code) });
+            continue;
+          }
+        }
+
+        const codes: string[] = [];
+        for (let index = 0; index < quantity; index += 1) {
+          next += 1;
+          const code = formatTicketNo(next);
+          insert.run(
+            newId(), code, next, guestName, row.phone?.trim() || null,
+            row.email?.trim() || null, row.note?.trim() || null, sourceKey, index, now, now,
+          );
+          codes.push(code);
+          inserted += 1;
+        }
+        groups.push({ sourceKey, codes });
       }
-      const codes = [...unique.keys()];
-      const existing = new Set<string>();
-      for (let i = 0; i < codes.length; i += 500) {
-        const chunk = codes.slice(i, i + 500);
-        if (!chunk.length) continue;
-        const placeholders = chunk.map(() => "?").join(",");
-        all<{ code: string }>(`SELECT code FROM tickets WHERE code IN (${placeholders})`, ...chunk)
-          .forEach((row) => existing.add(row.code.toUpperCase()));
-      }
-      let inserted = 0;
-      let updated = 0;
-      const now = nowIso();
-      const statement = db().prepare(
-        `INSERT INTO tickets (id, code, guest_name, phone, note, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(code) DO UPDATE SET guest_name = excluded.guest_name, phone = excluded.phone,
-           note = excluded.note, updated_at = excluded.updated_at`,
-      );
-      for (const row of unique.values()) {
-        const exists = existing.has(row.code.toUpperCase());
-        statement.run(newId(), row.code, row.guestName.trim(), row.phone?.trim() || null,
-          row.note?.trim() || null, now, now);
-        if (exists) updated += 1;
-        else inserted += 1;
-      }
-      return { inserted, updated, skipped };
+      return { inserted, updated: 0, skipped, groups, errors };
     });
   },
 
@@ -452,10 +551,12 @@ export const sqliteRepo: Repo = {
 
       const orderId = newId();
       const now = nowIso();
+      const orderNo =
+        (one<{ value: number }>("SELECT COALESCE(MAX(order_no), 0) AS value FROM orders")?.value || 0) + 1;
       run(
-        `INSERT INTO orders (id, guest_name, seat, status, guest_token, created_at)
-         VALUES (?, ?, ?, 'new', ?, ?)`,
-        orderId, input.guestName.trim(), input.seat.trim(), newToken(24), now,
+        `INSERT INTO orders (id, order_no, guest_name, seat, status, guest_token, created_at)
+         VALUES (?, ?, ?, ?, 'new', ?, ?)`,
+        orderId, orderNo, input.guestName.trim(), input.seat.trim(), newToken(24), now,
       );
 
       for (const ticket of tickets) {
@@ -510,8 +611,29 @@ export const sqliteRepo: Repo = {
     return getOrderSync(id);
   },
 
-  async setOrderZaloMessageId(id, messageId) {
-    run("UPDATE orders SET zalo_message_id = ? WHERE id = ?", messageId, id);
+  async savePushSubscription(input) {
+    const now = nowIso();
+    run(
+      `INSERT INTO push_subscriptions (id, endpoint, p256dh, auth, user_agent, created_at, last_seen_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth,
+         user_agent = excluded.user_agent, last_seen_at = excluded.last_seen_at`,
+      newId(), input.endpoint, input.p256dh, input.auth, input.userAgent?.trim() || null, now, now,
+    );
+  },
+
+  async deletePushSubscription(endpoint) {
+    run("DELETE FROM push_subscriptions WHERE endpoint = ?", endpoint);
+  },
+
+  async listPushSubscriptions() {
+    return all<{
+      id: string; endpoint: string; p256dh: string; auth: string;
+      user_agent: string | null; created_at: string; last_seen_at: string;
+    }>("SELECT * FROM push_subscriptions ORDER BY created_at ASC").map((row) => ({
+      id: row.id, endpoint: row.endpoint, p256dh: row.p256dh, auth: row.auth,
+      userAgent: row.user_agent, createdAt: row.created_at, lastSeenAt: row.last_seen_at,
+    }));
   },
 
   async getStats(): Promise<Stats> {

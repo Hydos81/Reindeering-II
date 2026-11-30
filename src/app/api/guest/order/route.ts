@@ -1,11 +1,11 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { apiError, badRequest, tooMany } from "@/lib/api";
 import { baseUrlFromRequest } from "@/lib/auth";
 import { RESERVATION_MINUTES } from "@/lib/config";
 import { repo } from "@/lib/db";
 import { normalizeCode } from "@/lib/format";
+import { sendNewOrderPush } from "@/lib/push";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
-import { notifyNewOrder } from "@/lib/zalo";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -74,17 +74,22 @@ export async function POST(request: Request) {
       );
     }
 
-    try {
-      await notifyNewOrder(placed.order, baseUrlFromRequest(request));
-    } catch (notificationError) {
-      console.error("[order] Không gửi được thông báo Zalo", notificationError);
-    }
-
     const order = placed.order;
+    const baseUrl = baseUrlFromRequest(request);
+    // Push must never delay the guest's response.
+    after(async () => {
+      try {
+        await sendNewOrderPush(order, baseUrl);
+      } catch (notificationError) {
+        console.error("[order] Không gửi được thông báo đẩy", notificationError);
+      }
+    });
+
     return NextResponse.json({
       ok: true,
       order: {
         id: order.id,
+        orderNo: order.orderNo,
         guestToken: order.guestToken,
         guestName: order.guestName,
         seat: order.seat,

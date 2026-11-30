@@ -1,12 +1,12 @@
-# Đêm Nhạc Thiện Nguyện · Đặt nước theo vé
+# Reindeering II: Giao thời · Đặt nước theo vé
 
-Ứng dụng web dành cho đêm nhạc thiện nguyện: khách nhập mã vé để chọn một món nước, nhân sự check-in tại cửa, quầy pha chế nhận đơn qua nhóm Zalo và cập nhật trạng thái giao nước. Mỗi mã vé chỉ được dùng một lần.
+Ứng dụng web cho Reindeering II: Giao thời: khách nhập mã vé để chọn một món nước, nhân sự check-in tại cửa, quầy pha chế nhận đơn và cập nhật trạng thái giao nước thông qua thông báo đẩy. Mỗi mã vé chỉ được dùng một lần.
 
 ## Tính năng
 
 - **Khách**: nhập tên, chỗ ngồi và một hoặc nhiều mã vé; xem menu theo nhóm; bắt buộc chọn đủ món cho từng vé; theo dõi trạng thái đơn.
 - **Check-in**: vé phải được nhân sự check-in trước khi đặt nước; mỗi vé một món; sau khi đặt, vé không dùng lại.
-- **Nhân sự / Zalo**: tin nhắn thẻ đơn nước gửi vào nhóm Zalo, kèm liên kết mở trang cập nhật trạng thái `Chưa làm món → Đã xong món → Đã giao món`.
+- **Nhân sự**: trang thẻ đơn mở từ liên kết, cập nhật trạng thái `Chưa làm món → Đã xong món → Đã giao món`; nhận thông báo đẩy khi có đơn mới.
 - **Quản trị** tại `/admin`: thống kê, danh sách khách & vé, check-in, nhập hàng loạt từ Google Sheets, CRUD menu kèm tải ảnh, danh sách đơn nước, in mã QR vé, cấu hình kết nối.
 - **Google Sheets**: dán trực tiếp hoặc tự đồng bộ bằng Apps Script.
 - **Hai chế độ dữ liệu**: SQLite cục bộ khi phát triển; Supabase Postgres + Storage khi chạy production.
@@ -16,7 +16,6 @@
 - Next.js 16 App Router, React 19, TypeScript
 - Tailwind CSS 4
 - Supabase Postgres (production) / `node:sqlite` (local)
-- Zalo Bot Platform API
 - `qrcode` cho mã QR
 
 ## Chạy cục bộ
@@ -53,7 +52,7 @@ Lệnh `npm run seed` tạo menu mẫu và 10 vé demo (`DEMO-001`…`DEMO-010`)
 1. Đăng nhập `/admin` → **Khách & vé** → nhập danh sách hoặc tạo vé.
 2. Khi khách đến, bấm **Check-in** trên vé tương ứng.
 3. Khách quét QR vé hoặc mở trang chủ, nhập tên, chỗ ngồi, mã vé và chọn món.
-4. Đơn mới xuất hiện trong **Đơn nước** và nhóm Zalo nhân sự (nếu đã kết nối).
+4. Đơn mới xuất hiện trong **Đơn nước** và hiển thị thông báo đẩy trên thiết bị quản trị đã đăng ký.
 5. Quầy bấm **Xong món**, sau đó mới có thể bấm **Giao món**.
 
 Mã QR của từng vé mở liên kết dạng `/?code=MA-VE` và tự điền mã vé. Khách vẫn cần nhập tên và chỗ ngồi.
@@ -62,20 +61,16 @@ Mã QR của từng vé mở liên kết dạng `/?code=MA-VE` và tự điền 
 
 | Biến | Bắt buộc | Mô tả |
 | --- | --- | --- |
-| `NEXT_PUBLIC_APP_URL` | Production | URL công khai, dùng tạo link trong Zalo và webhook. |
+| `NEXT_PUBLIC_APP_URL` | Production | URL công khai, dùng tạo link trong webhook và Apps Script. |
 | `ADMIN_PASSWORD` | Production | Mật khẩu `/admin`. Production không cho đăng nhập nếu thiếu. |
 | `ADMIN_SESSION_SECRET` | Production | Chuỗi bí mật ký cookie đăng nhập, tối thiểu 16 ký tự. |
-| `STAFF_ACTION_SECRET` | Production | Chuỗi bí mật ký link cập nhật đơn trong Zalo. |
+| `STAFF_ACTION_SECRET` | Production | Chuỗi bí mật ký link cập nhật đơn cho nhân sự. |
 | `SHEETS_WEBHOOK_SECRET` | Production (khi dùng Sheets) | Mã bí mật Apps Script gửi kèm. Bắt buộc trong production — không có giá trị mặc định. |
-| `ZALO_BOT_TOKEN` | Khi dùng Zalo | Token bot từ Zalo Bot Platform. |
-| `ZALO_CHAT_ID` | Không | Chat ID dự phòng; thường lưu trong admin. |
-| `ZALO_WEBHOOK_SECRET` | Production (khi dùng Zalo) | Secret token xác thực webhook Zalo. Bắt buộc trong production — không có giá trị mặc định. |
 | `NEXT_PUBLIC_SUPABASE_URL` | Production | URL project Supabase. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Production | Service role key — chỉ đặt trên server. |
 | `SUPABASE_STORAGE_BUCKET` | Không | Mặc định `menu-images`. |
 | `SQLITE_PATH` | Không | Mặc định `data/app.db`. |
-| `NEXT_PUBLIC_EVENT_NAME` | Không | Tên đêm nhạc. |
-| `NEXT_PUBLIC_EVENT_TAGLINE` | Không | Dòng giới thiệu. |
+| `NEXT_PUBLIC_EVENT_NAME` | Không | Tên sự kiện (mặc định `Reindeering II: Giao thời`). |
 | `NEXT_PUBLIC_EVENT_VENUE` | Không | Địa điểm. |
 
 > Đặt biến trên Vercel/dashboard máy chủ, không commit file `.env.local` hoặc service role key.
@@ -92,15 +87,6 @@ Mã QR của từng vé mở liên kết dạng `/?code=MA-VE` và tự điền 
 
 Toàn bộ truy cập dữ liệu diễn ra ở server bằng service role key. RLS được bật và không tạo policy công khai. Không bao giờ để lộ service role key ra client.
 
-## Zalo Bot
-
-1. Tạo bot trên Zalo Bot Platform và lấy token.
-2. Thêm `ZALO_BOT_TOKEN` và `ZALO_WEBHOOK_SECRET` vào môi trường.
-3. Thêm bot vào nhóm nhân sự (tính năng nhóm đang Beta).
-4. Vào `/admin/connect`, bấm **Đặt webhook** rồi gửi `/id` trong nhóm để nhận chat ID.
-5. Dán chat ID, lưu và bấm **Gửi thử**.
-
-Nếu chưa cấu hình Zalo, đơn vẫn hoạt động bình thường; chỉ thiếu thông báo tự động. Zalo Bot API không hỗ trợ nút inline hoặc sửa tin nhắn, nên tin nhắn chứa liên kết tới thẻ đơn có nút cập nhật trạng thái.
 
 ## Google Sheets
 
@@ -125,7 +111,7 @@ File mẫu: `public/google-apps-script/Code.gs` (tải tại `/google-apps-scrip
    - `WEBHOOK_SECRET`: trùng với `SHEETS_WEBHOOK_SECRET`
    - `SHEET_NAME` (không bắt buộc): tên tab cần đồng bộ
 4. Lưu, chạy hàm `syncTickets` một lần để cấp quyền.
-5. Tải lại Sheet và dùng menu **Vé đêm nhạc** để đồng bộ hoặc cài trigger mỗi 5 phút.
+5. Tải lại Sheet và dùng menu **Vé Reindeering** để đồng bộ hoặc cài trigger mỗi 5 phút.
 
 Google Apps Script phải gọi được URL công khai; `localhost` không hoạt động.
 
@@ -147,7 +133,7 @@ Trang **Mã QR vé** tạo QR theo từng vé với URL `{tên miền}/?code={m�
 | `/api/admin/*` | Quản trị vé, menu, đơn, kết nối. Yêu cầu cookie admin. |
 | `/api/staff/order/[id]` | Thẻ đơn cho nhân sự; yêu cầu token ký trong link. |
 | `POST /api/integrations/sheets` | Webhook Google Sheets, xác thực bằng secret. |
-| `POST /api/zalo/webhook` | Nhận cập nhật từ Zalo Bot Platform. |
+| `/api/admin/push/*` | Web Push: đăng ký, gửi, thử thông báo. |
 
 ## Kiểm tra & triển khai
 
@@ -157,11 +143,11 @@ npm run build
 npm start
 ```
 
-Production cần Supabase vì filesystem trên Vercel không bền vững. Đặt `NEXT_PUBLIC_APP_URL` thành tên miền thật trước khi đặt webhook Zalo hoặc cấu hình Apps Script. Sau khi deploy, kiểm tra lại:
+Production cần Supabase vì filesystem trên Vercel không bền vững. Đặt `NEXT_PUBLIC_APP_URL` thành tên miền thật trước khi cấu hình Apps Script. Sau khi deploy, kiểm tra lại:
 
 - Đăng nhập admin bằng `ADMIN_PASSWORD` mạnh.
 - Ảnh menu tải lên thành công vào Supabase Storage.
-- Gửi thử Zalo và đồng bộ thử Sheets.
+- Đồng bộ thử Sheets.
 - Quét thử QR, check-in, đặt nước, cập nhật xong món và giao món.
 
 ## Cấu trúc chính
@@ -170,7 +156,7 @@ Production cần Supabase vì filesystem trên Vercel không bền vững. Đặ
 src/app/                 Trang khách, admin, staff, API routes
 src/components/          UI khách, admin, nhân sự
 src/lib/db/              SQLite + Supabase repository
-src/lib/zalo.ts          Tin nhắn và Zalo Bot API
+src/lib/push.ts          Web Push thông báo
 supabase/schema.sql      Schema, RLS, RPC, bucket
 scripts/seed.ts          Menu và vé demo
 public/google-apps-script/Code.gs

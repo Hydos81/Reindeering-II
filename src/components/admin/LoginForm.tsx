@@ -11,7 +11,7 @@ import {
   Music2,
 } from "lucide-react";
 import { apiFetch } from "@/lib/client";
-import { EVENT_NAME, EVENT_TAGLINE } from "@/lib/config";
+import { EVENT_NAME } from "@/lib/config";
 import { errorMessage } from "@/lib/admin-client";
 import { fieldClass } from "@/components/admin/AdminUi";
 
@@ -65,8 +65,7 @@ export function LoginForm({ showHint }: { showHint: boolean }) {
             <em className="text-gold">đến đúng người.</em>
           </h1>
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-cream/60">
-            {EVENT_TAGLINE}. Quản lý vé, check-in, menu và đơn nước của đêm nhạc
-            trong một màn hình.
+            Quản lý vé, check-in, menu và đơn nước của đêm nhạc trong một màn hình.
           </p>
         </div>
 

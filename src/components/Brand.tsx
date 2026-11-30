@@ -59,7 +59,7 @@ export function Brand({
               light ? "text-cream/60" : "text-muted",
             )}
           >
-            Âm nhạc · Cà phê · Thiện nguyện
+            Âm nhạc · Cà phê · Giao thời
           </span>
         )}
       </span>

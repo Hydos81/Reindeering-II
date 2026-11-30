@@ -1,12 +1,8 @@
 export const EVENT_NAME =
-  process.env.NEXT_PUBLIC_EVENT_NAME || "Đêm Nhạc Thiện Nguyện";
-
-export const EVENT_TAGLINE =
-  process.env.NEXT_PUBLIC_EVENT_TAGLINE ||
-  "Một đêm nhạc, một ly nước, một tấm lòng";
+  process.env.NEXT_PUBLIC_EVENT_NAME || "Reindeering II: Giao thời";
 
 export const EVENT_VENUE =
-  process.env.NEXT_PUBLIC_EVENT_VENUE || "Sân khấu chính · Quán cà phê";
+  process.env.NEXT_PUBLIC_EVENT_VENUE || "Trường Nguyễn Khuyến";
 
 export const APP_URL =
   process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||

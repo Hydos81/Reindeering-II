@@ -123,16 +123,13 @@ export default function AdminIndexPage() {
 
   const stats = data?.stats;
   const integrations = data?.integrations;
-  const zaloReady = Boolean(
-    integrations?.zalo.tokenConfigured && integrations.zalo.chatId,
-  );
 
   return (
     <div>
       <SectionTitle
         eyebrow="Bảng điều khiển · Tổng quan"
         title="Đêm nhạc đang diễn ra"
-        description={data?.event.tagline ?? "Tổng hợp nhanh tình hình vé và đơn nước."}
+        description={data?.event.venue ? `Địa điểm: ${data.event.venue}` : "Tổng hợp nhanh tình hình vé và đơn nước."}
         actions={
           <Button onClick={() => void load()} loading={loading}>
             <RefreshCw className="size-4" />
@@ -257,10 +254,10 @@ export default function AdminIndexPage() {
             <div className="flex items-center justify-between gap-3 rounded-xl border border-line/70 bg-cream/40 px-3 py-2.5">
               <span className="flex items-center gap-2 text-xs font-semibold text-coffee">
                 <MessageCircle className="size-4 text-terracotta" />
-                Zalo Bot
+                Thông báo đẩy
               </span>
-              <Badge tone={zaloReady ? "sage" : "gold"}>
-                {zaloReady ? "Sẵn sàng" : "Chưa kết nối"}
+              <Badge tone={integrations?.push.configured ? "sage" : "gold"}>
+                {integrations?.push.configured ? `${integrations?.push.devices ?? 0} thiết bị` : "Chưa cấu hình"}
               </Badge>
             </div>
             <div className="flex items-center justify-between gap-3 rounded-xl border border-line/70 bg-cream/40 px-3 py-2.5">

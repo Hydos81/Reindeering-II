@@ -7,10 +7,13 @@ import type {
   OrderStatus,
   PlaceOrderInput,
   PlaceOrderResult,
+  PushSubscriptionRecord,
   ReserveResult,
   Stats,
   Ticket,
-  TicketInput,
+  TicketCreateInput,
+  TicketDetails,
+  TicketImportRow,
   TicketListParams,
   TicketListResult,
 } from "../types";
@@ -21,10 +24,10 @@ export type Repo = {
   listTickets(params: TicketListParams): Promise<TicketListResult>;
   getTicketById(id: string): Promise<Ticket | null>;
   getTicketsByCodes(codes: string[]): Promise<Ticket[]>;
-  createTicket(input: TicketInput): Promise<Ticket>;
-  updateTicket(id: string, input: TicketInput): Promise<Ticket | null>;
+  createTickets(input: TicketCreateInput): Promise<Ticket[]>;
+  updateTicket(id: string, input: TicketDetails): Promise<Ticket | null>;
   deleteTicket(id: string): Promise<boolean>;
-  bulkUpsertTickets(rows: TicketInput[]): Promise<BulkTicketResult>;
+  importTicketGroups(rows: TicketImportRow[]): Promise<BulkTicketResult>;
   setTicketCheckIn(id: string, checkedIn: boolean): Promise<Ticket | null>;
   resetTicketOrder(id: string): Promise<{ orderId: string | null; orderDeleted: boolean }>;
 
@@ -62,7 +65,15 @@ export type Repo = {
   getOrder(id: string): Promise<Order | null>;
   getOrderByGuestToken(token: string): Promise<Order | null>;
   updateOrderStatus(id: string, status: OrderStatus): Promise<Order | null>;
-  setOrderZaloMessageId(id: string, messageId: string | null): Promise<void>;
+
+  savePushSubscription(input: {
+    endpoint: string;
+    p256dh: string;
+    auth: string;
+    userAgent?: string | null;
+  }): Promise<void>;
+  deletePushSubscription(endpoint: string): Promise<void>;
+  listPushSubscriptions(): Promise<PushSubscriptionRecord[]>;
 
   getStats(): Promise<Stats>;
   getSetting(key: string): Promise<string | null>;

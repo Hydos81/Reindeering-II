@@ -55,7 +55,7 @@ const NAV = [
   {
     href: "/admin/connect",
     label: "Kết nối",
-    description: "Zalo & Google Sheets",
+    description: "Thông báo đẩy & Google Sheets",
     icon: Link2,
   },
 ] as const;

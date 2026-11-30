@@ -6,9 +6,13 @@ export type OrderStatus = "new" | "done" | "delivered";
 export type Ticket = {
   id: string;
   code: string;
+  ticketNo: number;
   guestName: string;
   phone: string | null;
+  email: string | null;
   note: string | null;
+  sourceKey: string | null;
+  groupIndex: number | null;
   checkedInAt: string | null;
   orderedAt: string | null;
   orderId: string | null;
@@ -51,22 +55,39 @@ export type OrderItem = {
 
 export type Order = {
   id: string;
+  orderNo: number;
   guestName: string;
   seat: string;
   status: OrderStatus;
   guestToken: string;
-  zaloMessageId: string | null;
+  staffUrl?: string;
   createdAt: string;
   doneAt: string | null;
   deliveredAt: string | null;
   items: OrderItem[];
 };
 
-export type TicketInput = {
-  code: string;
+export type TicketDetails = {
   guestName: string;
   phone?: string | null;
+  email?: string | null;
   note?: string | null;
+};
+
+export type TicketCreateInput = TicketDetails & { quantity?: number };
+
+export type TicketImportRow = {
+  sourceKey?: string | null;
+  guestName: string;
+  phone?: string | null;
+  email?: string | null;
+  quantity?: number;
+  note?: string | null;
+};
+
+export type TicketImportGroup = {
+  sourceKey: string | null;
+  codes: string[];
 };
 
 export type TicketListFilter =
@@ -135,10 +156,16 @@ export type BulkTicketResult = {
   inserted: number;
   updated: number;
   skipped: number;
+  groups: TicketImportGroup[];
+  errors: string[];
 };
 
-export type ZaloSendResult = {
-  ok: boolean;
-  messageId?: string;
-  error?: string;
+export type PushSubscriptionRecord = {
+  id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  userAgent: string | null;
+  createdAt: string;
+  lastSeenAt: string;
 };

@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
 import { apiError, badRequest, tooMany } from "@/lib/api";
-import { baseUrlFromRequest, verifyStaffToken } from "@/lib/auth";
+import { verifyStaffToken } from "@/lib/auth";
 import { repo } from "@/lib/db";
 import { toPublicOrder } from "@/lib/public-order";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import type { OrderStatus } from "@/lib/types";
-import { notifyOrderStatus } from "@/lib/zalo";
 
 export async function POST(
   request: Request,
@@ -36,12 +35,6 @@ export async function POST(
     const order = await repo.updateOrderStatus(id, status);
     if (!order) {
       return NextResponse.json({ error: "Không tìm thấy đơn." }, { status: 404 });
-    }
-
-    try {
-      await notifyOrderStatus(order, baseUrlFromRequest(request));
-    } catch (notificationError) {
-      console.error("[staff] Không gửi được thông báo Zalo", notificationError);
     }
 
     return NextResponse.json({ ok: true, order: toPublicOrder(order) });

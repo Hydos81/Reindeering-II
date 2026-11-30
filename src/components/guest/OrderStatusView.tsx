@@ -17,7 +17,7 @@ import { Brand } from "@/components/Brand";
 import { DrinkArt } from "@/components/DrinkArt";
 import { StatusBadge } from "@/components/StatusBadge";
 import { apiFetch } from "@/lib/client";
-import { STATUS_DOT, STATUS_LABEL, cn, formatDateTime, formatTime, shortId } from "@/lib/format";
+import { STATUS_DOT, STATUS_LABEL, cn, formatDateTime, formatTime, formatOrderNo } from "@/lib/format";
 import type { PublicOrder } from "@/lib/public-order";
 import type { OrderStatus } from "@/lib/types";
 
@@ -136,7 +136,7 @@ export function OrderStatusView({ token }: { token: string }) {
               Theo dõi đơn nước
             </p>
             <h1 className="mt-1.5 font-display text-4xl font-semibold leading-tight text-ink sm:text-5xl">
-              Đơn #{shortId(order.id)}
+              Đơn #{formatOrderNo(order.orderNo)}
             </h1>
             <p className="mt-2 text-sm text-muted">
               {order.guestName} · {order.seat} · {formatDateTime(order.createdAt)}

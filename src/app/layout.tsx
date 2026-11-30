@@ -22,7 +22,21 @@ export const metadata: Metadata = {
     template: `%s · ${EVENT_NAME}`,
   },
   description:
-    "Nhập mã vé để chọn một món nước cho đêm nhạc thiện nguyện. Mỗi tấm vé — một ly nước, một tấm lòng.",
+    "Nhập mã vé để chọn một món nước. Mỗi tấm vé — một ly nước, một tấm lòng.",
+  applicationName: EVENT_NAME,
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "Reindeering II",
+    statusBarStyle: "default",
+  },
+  icons: {
+    icon: [
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   robots: { index: false, follow: false },
 };
 

@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
 import { adminOnly, apiError, badRequest } from "@/lib/api";
-import { baseUrlFromRequest } from "@/lib/auth";
 import { repo } from "@/lib/db";
 import type { OrderStatus } from "@/lib/types";
-import { notifyOrderStatus } from "@/lib/zalo";
 
 export async function PATCH(
   request: Request,
@@ -25,12 +23,6 @@ export async function PATCH(
     const order = await repo.updateOrderStatus(id, status);
     if (!order) {
       return NextResponse.json({ error: "Không tìm thấy đơn." }, { status: 404 });
-    }
-
-    try {
-      await notifyOrderStatus(order, baseUrlFromRequest(request));
-    } catch (notificationError) {
-      console.error("[admin] Không gửi được thông báo Zalo", notificationError);
     }
 
     return NextResponse.json({ ok: true, order });

@@ -17,7 +17,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { Toast } from "@/components/Toast";
 import type { NoticeTone } from "@/components/Toast";
 import { ApiClientError, apiFetch } from "@/lib/client";
-import { cn, formatTime, shortId } from "@/lib/format";
+import { cn, formatOrderNo, formatTime } from "@/lib/format";
 import type { PublicOrder } from "@/lib/public-order";
 import type { OrderStatus } from "@/lib/types";
 
@@ -204,7 +204,7 @@ export function StaffOrderCard({
               Thẻ đơn nước
             </p>
             <h1 className="mt-1 font-display text-4xl font-semibold leading-tight text-ink sm:text-5xl">
-              #{shortId(order.id)}
+              #{formatOrderNo(order.orderNo)}
             </h1>
             <p className="mt-1.5 text-sm text-muted">
               Nhận lúc {formatTime(order.createdAt)}

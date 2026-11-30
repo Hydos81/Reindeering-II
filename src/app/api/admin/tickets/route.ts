@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { adminOnly, apiError, badRequest } from "@/lib/api";
 import { repo } from "@/lib/db";
-import { isValidCode, normalizeCode } from "@/lib/format";
 import type { TicketListFilter } from "@/lib/types";
 
 const SUPPORTED_FILTERS: readonly TicketListFilter[] = [
@@ -57,23 +56,23 @@ export async function POST(request: Request) {
 
     const field = (key: string) =>
       typeof payload[key] === "string" ? (payload[key] as string).trim() : "";
-    const code = normalizeCode(field("code"));
     const guestName = field("guestName");
+    const email = field("email");
+    const quantity = Math.min(50, Math.max(1, Math.trunc(Number(payload.quantity) || 1)));
 
-    if (!isValidCode(code)) {
-      return badRequest(
-        "Mã vé không hợp lệ. Dùng 3–32 ký tự chữ, số, dấu chấm, gạch ngang hoặc gạch dưới.",
-      );
-    }
     if (!guestName) return badRequest("Vui lòng nhập tên khách.");
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return badRequest("Email không hợp lệ.");
+    }
 
-    const ticket = await repo.createTicket({
-      code,
+    const tickets = await repo.createTickets({
       guestName,
       phone: field("phone") || null,
+      email: email || null,
       note: field("note") || null,
+      quantity,
     });
-    return NextResponse.json({ ok: true, ticket });
+    return NextResponse.json({ ok: true, tickets });
   } catch (error) {
     return apiError(error);
   }

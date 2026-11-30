@@ -14,16 +14,18 @@ import type {
   ReserveResult,
   Stats,
   Ticket,
-  TicketInput,
+  TicketCreateInput,
+  TicketImportRow,
   TicketListParams,
   TicketListResult,
 } from "../types";
 import type { Repo } from "./interface";
 
 type TicketRow = {
-  id: string; code: string; guest_name: string; phone: string | null; note: string | null;
-  checked_in_at: string | null; ordered_at: string | null; order_id: string | null;
-  reserved_at: string | null; reservation_token: string | null;
+  id: string; code: string; ticket_no: number; guest_name: string; phone: string | null;
+  email: string | null; note: string | null; source_key: string | null;
+  group_index: number | null; checked_in_at: string | null; ordered_at: string | null;
+  order_id: string | null; reserved_at: string | null; reservation_token: string | null;
   created_at: string; updated_at: string;
 };
 type CategoryRow = { id: string; name: string; sort_order: number; created_at: string };
@@ -32,8 +34,8 @@ type MenuRow = {
   image_url: string | null; is_available: boolean; sort_order: number; created_at: string;
 };
 type OrderRow = {
-  id: string; guest_name: string; seat: string; status: OrderStatus; guest_token: string;
-  zalo_message_id: string | null; created_at: string; done_at: string | null;
+  id: string; order_no: number; guest_name: string; seat: string; status: OrderStatus;
+  guest_token: string; created_at: string; done_at: string | null;
   delivered_at: string | null;
 };
 type ItemRow = {
@@ -53,9 +55,10 @@ export function supabaseAdmin() {
 }
 
 const toTicket = (row: TicketRow): Ticket => ({
-  id: row.id, code: row.code, guestName: row.guest_name, phone: row.phone, note: row.note,
-  checkedInAt: row.checked_in_at, orderedAt: row.ordered_at, orderId: row.order_id,
-  reservedAt: row.reserved_at, reservationToken: row.reservation_token,
+  id: row.id, code: row.code, ticketNo: row.ticket_no, guestName: row.guest_name,
+  phone: row.phone, email: row.email, note: row.note, sourceKey: row.source_key,
+  groupIndex: row.group_index, checkedInAt: row.checked_in_at, orderedAt: row.ordered_at,
+  orderId: row.order_id, reservedAt: row.reserved_at, reservationToken: row.reservation_token,
   createdAt: row.created_at, updatedAt: row.updated_at,
 });
 const toCategory = (row: CategoryRow): Category => ({
@@ -72,8 +75,8 @@ const toOrderItem = (row: ItemRow): OrderItem => ({
   itemImageUrl: row.item_image_url, quantity: row.quantity,
 });
 const toOrder = (row: OrderRow, items: ItemRow[]): Order => ({
-  id: row.id, guestName: row.guest_name, seat: row.seat, status: row.status,
-  guestToken: row.guest_token, zaloMessageId: row.zalo_message_id,
+  id: row.id, orderNo: row.order_no, guestName: row.guest_name, seat: row.seat,
+  status: row.status, guestToken: row.guest_token,
   createdAt: row.created_at, doneAt: row.done_at, deliveredAt: row.delivered_at,
   items: items.map(toOrderItem),
 });
@@ -167,20 +170,22 @@ export const supabaseRepo: Repo = {
     return ticketsByCodes([...new Set(codes.map(normalizeCode))]);
   },
 
-  async createTicket(input: TicketInput) {
-    const { data, error } = await supabaseAdmin().from("tickets").insert({
-      code: normalizeCode(input.code), guest_name: input.guestName.trim(),
-      phone: input.phone?.trim() || null, note: input.note?.trim() || null,
-      updated_at: nowIso(),
-    }).select("*").single();
-    if (error) throw ticketError(error.message);
-    return toTicket(data as TicketRow);
+  async createTickets(input: TicketCreateInput) {
+    const { data, error } = await supabaseAdmin().rpc("create_tickets", {
+      p_guest_name: input.guestName,
+      p_phone: input.phone ?? null,
+      p_email: input.email ?? null,
+      p_note: input.note ?? null,
+      p_quantity: input.quantity ?? 1,
+    });
+    if (error) fail(error.message);
+    return ((data || []) as TicketRow[]).map(toTicket);
   },
 
   async updateTicket(id, input) {
     const { data, error } = await supabaseAdmin().from("tickets").update({
-      code: normalizeCode(input.code), guest_name: input.guestName.trim(),
-      phone: input.phone?.trim() || null, note: input.note?.trim() || null,
+      guest_name: input.guestName.trim(), phone: input.phone?.trim() || null,
+      email: input.email?.trim() || null, note: input.note?.trim() || null,
       updated_at: nowIso(),
     }).eq("id", id).select("*").maybeSingle();
     if (error) throw ticketError(error.message);
@@ -193,38 +198,26 @@ export const supabaseRepo: Repo = {
     return (data || []).length > 0;
   },
 
-  async bulkUpsertTickets(rows: TicketInput[]): Promise<BulkTicketResult> {
-    const unique = new Map<string, TicketInput>();
-    let skipped = 0;
-    for (const row of rows) {
-      const code = normalizeCode(row.code);
-      if (!code || !row.guestName?.trim() || unique.has(code)) {
-        skipped += 1;
-        continue;
-      }
-      unique.set(code, { ...row, code });
-    }
-    const list = [...unique.values()];
-    const existing = new Set<string>();
-    for (let i = 0; i < list.length; i += 200) {
-      const chunk = list.slice(i, i + 200).map((row) => row.code);
-      const { data, error } = await supabaseAdmin().from("tickets").select("code").in("code", chunk);
-      if (error) fail(error.message);
-      (data || []).forEach((row) => existing.add(String(row.code).toUpperCase()));
-    }
-    const now = nowIso();
-    const payload = list.map((row) => ({
-      code: row.code, guest_name: row.guestName.trim(), phone: row.phone?.trim() || null,
-      note: row.note?.trim() || null, updated_at: now,
-    }));
-    for (let i = 0; i < payload.length; i += 500) {
-      const { error } = await supabaseAdmin().from("tickets").upsert(payload.slice(i, i + 500), {
-        onConflict: "code",
-      });
-      if (error) fail(error.message);
-    }
-    const updated = list.filter((row) => existing.has(row.code)).length;
-    return { inserted: list.length - updated, updated, skipped };
+  async importTicketGroups(rows: TicketImportRow[]): Promise<BulkTicketResult> {
+    const { data, error } = await supabaseAdmin().rpc("import_ticket_groups", {
+      p_rows: rows.map((row) => ({
+        sourceKey: row.sourceKey?.trim() || null,
+        guestName: row.guestName?.trim() || "",
+        phone: row.phone?.trim() || null,
+        email: row.email?.trim() || null,
+        note: row.note?.trim() || null,
+        quantity: row.quantity ?? 1,
+      })),
+    });
+    if (error) fail(error.message);
+    const result = (data || {}) as Partial<BulkTicketResult>;
+    return {
+      inserted: result.inserted || 0,
+      updated: result.updated || 0,
+      skipped: result.skipped || 0,
+      groups: result.groups || [],
+      errors: result.errors || [],
+    };
   },
 
   async setTicketCheckIn(id, checkedIn) {
@@ -443,9 +436,29 @@ export const supabaseRepo: Repo = {
     return this.getOrder(id);
   },
 
-  async setOrderZaloMessageId(id, messageId) {
-    const { error } = await supabaseAdmin().from("orders").update({ zalo_message_id: messageId }).eq("id", id);
+  async savePushSubscription(input) {
+    const now = nowIso();
+    const { error } = await supabaseAdmin().from("push_subscriptions").upsert({
+      endpoint: input.endpoint, p256dh: input.p256dh, auth: input.auth,
+      user_agent: input.userAgent?.trim() || null, last_seen_at: now,
+    }, { onConflict: "endpoint" });
     if (error) fail(error.message);
+  },
+
+  async deletePushSubscription(endpoint) {
+    const { error } = await supabaseAdmin().from("push_subscriptions").delete().eq("endpoint", endpoint);
+    if (error) fail(error.message);
+  },
+
+  async listPushSubscriptions() {
+    const rows = await allRows<{
+      id: string; endpoint: string; p256dh: string; auth: string;
+      user_agent: string | null; created_at: string; last_seen_at: string;
+    }>("push_subscriptions", { column: "created_at" });
+    return rows.map((row) => ({
+      id: row.id, endpoint: row.endpoint, p256dh: row.p256dh, auth: row.auth,
+      userAgent: row.user_agent, createdAt: row.created_at, lastSeenAt: row.last_seen_at,
+    }));
   },
 
   async getStats(): Promise<Stats> {

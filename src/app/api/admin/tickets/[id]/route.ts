@@ -1,13 +1,12 @@
 import { NextResponse } from "next/server";
 import { adminOnly, apiError, badRequest } from "@/lib/api";
 import { repo } from "@/lib/db";
-import { isValidCode, normalizeCode } from "@/lib/format";
 
 type TicketUpdatePayload = {
   action?: unknown;
-  code?: unknown;
   guestName?: unknown;
   phone?: unknown;
+  email?: unknown;
   note?: unknown;
   checkedIn?: unknown;
 };
@@ -48,15 +47,17 @@ export async function PATCH(
       return NextResponse.json({ ok: true, ...result });
     }
 
-    const code = normalizeCode(trimmed(payload.code));
     const guestName = trimmed(payload.guestName);
-    if (!isValidCode(code)) return badRequest("Mã vé không hợp lệ.");
+    const email = trimmed(payload.email);
     if (!guestName) return badRequest("Vui lòng nhập tên khách.");
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return badRequest("Email không hợp lệ.");
+    }
 
     const ticket = await repo.updateTicket(id, {
-      code,
       guestName,
       phone: trimmed(payload.phone) || null,
+      email: email || null,
       note: trimmed(payload.note) || null,
     });
     if (!ticket) {

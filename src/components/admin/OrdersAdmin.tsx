@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import {
   Armchair,
   CheckCircle2,
@@ -9,8 +8,8 @@ import {
   Clock3,
   Coffee,
   Copy,
+  Link2,
   Loader2,
-  MessageCircle,
   RefreshCw,
   Search,
   Truck,
@@ -27,8 +26,7 @@ import {
   StatCard,
 } from "@/components/admin/AdminUi";
 import { adminFetch, errorMessage } from "@/lib/admin-client";
-import type { OverviewData } from "@/lib/admin-types";
-import { cn, formatDateTime, formatTime, shortId, STATUS_LABEL } from "@/lib/format";
+import { cn, formatDateTime, formatTime, formatOrderNo, STATUS_LABEL } from "@/lib/format";
 import type { Order, OrderStatus } from "@/lib/types";
 
 type OrdersResponse = { ok: true; orders: Order[] };
@@ -46,8 +44,6 @@ const REFRESH_MS = 15_000;
 
 export function OrdersAdmin() {
   const [orders, setOrders] = useState<Order[]>([]);
-  const [overview, setOverview] = useState<OverviewData | null>(null);
-  const [overviewFailed, setOverviewFailed] = useState(false);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -55,6 +51,7 @@ export function OrdersAdmin() {
   const [revision, setRevision] = useState(0);
   const [working, setWorking] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copiedStaffId, setCopiedStaffId] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
 
@@ -81,24 +78,15 @@ export function OrdersAdmin() {
     }
   }, []);
 
-  const loadOverview = useCallback(async () => {
-    try {
-      setOverview(await adminFetch<OverviewData>("/api/admin/overview"));
-      setOverviewFailed(false);
-    } catch {
-      setOverviewFailed(true);
-    }
-  }, []);
-
   useEffect(() => {
     void (async () => {
-      await Promise.all([load(), loadOverview()]);
+      await load();
     })();
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") void load(true);
     }, REFRESH_MS);
     return () => window.clearInterval(timer);
-  }, [load, loadOverview, revision]);
+  }, [load, revision]);
 
   async function updateStatus(order: Order, status: "done" | "delivered") {
     setWorking(order.id);
@@ -113,8 +101,8 @@ export function OrdersAdmin() {
       setNotice({
         message:
           status === "done"
-            ? `Đơn #${shortId(order.id)} đã xong món.`
-            : `Đơn #${shortId(order.id)} đã được giao.`,
+            ? `Đơn #${formatOrderNo(order.orderNo)} đã xong món.`
+            : `Đơn #${formatOrderNo(order.orderNo)} đã được giao.`,
         tone: "success",
       });
       window.setTimeout(() => void load(true), 1200);
@@ -148,6 +136,25 @@ export function OrdersAdmin() {
     }
   }
 
+  async function copyStaffLink(order: Order) {
+    const url = order.staffUrl;
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedStaffId(order.id);
+      setNotice({
+        message: `Đã sao chép link nhân sự đơn #${formatOrderNo(order.orderNo)}.`,
+        tone: "success",
+      });
+      window.setTimeout(() => setCopiedStaffId(null), 2000);
+    } catch {
+      setNotice({
+        message: "Trình duyệt không cho phép sao chép.",
+        tone: "error",
+      });
+    }
+  }
+
   const counts = useMemo(
     () => ({
       all: orders.length,
@@ -167,7 +174,7 @@ export function OrdersAdmin() {
         return [
           order.guestName,
           order.seat,
-          shortId(order.id),
+          formatOrderNo(order.orderNo),
           ...order.items.map((item) => `${item.itemName} ${item.ticketCode}`),
         ]
           .join(" ")
@@ -179,11 +186,6 @@ export function OrdersAdmin() {
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
       );
   }, [orders, filter, search]);
-
-  const zaloReady = Boolean(
-    overview?.integrations.zalo.tokenConfigured && overview.integrations.zalo.chatId,
-  );
-  const zaloChecked = Boolean(overview) || overviewFailed;
 
   return (
     <div>
@@ -213,34 +215,6 @@ export function OrdersAdmin() {
         <StatCard label="Đã xong món" value={counts.done} hint="Chờ giao" icon={Coffee} tone="terracotta" />
         <StatCard label="Đã giao" value={counts.delivered} hint="Hoàn tất" icon={Truck} tone="sage" />
       </div>
-
-      {overviewFailed ? (
-        <div className="mb-4 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">
-          <MessageCircle className="mt-0.5 size-4 shrink-0" />
-          Không kiểm tra được kết nối Zalo. Đơn mới vẫn hoạt động bình thường.
-        </div>
-      ) : !zaloChecked ? (
-        <div className="mb-4 flex items-center gap-3 rounded-2xl border border-line/70 bg-paper/60 px-4 py-3 text-xs text-muted">
-          <Loader2 className="size-4 animate-spin text-terracotta" />
-          Đang kiểm tra kết nối Zalo…
-        </div>
-      ) : !zaloReady ? (
-        <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
-          <p className="flex items-start gap-2 leading-relaxed">
-            <MessageCircle className="mt-0.5 size-4 shrink-0" />
-            <span>
-              <strong>Zalo chưa kết nối.</strong> Đơn vẫn hoạt động nhưng nhóm nhân
-              sự sẽ không nhận tin nhắn tự động.
-            </span>
-          </p>
-          <Link
-            href="/admin/connect"
-            className="shrink-0 self-start rounded-full bg-amber-900 px-3.5 py-2 text-[11px] font-bold text-white transition hover:bg-coffee sm:self-auto"
-          >
-            Kết nối Zalo
-          </Link>
-        </div>
-      ) : null}
 
       <Card padded={false}>
         <div className="flex flex-col gap-3 border-b border-line/70 p-4 sm:p-5 xl:flex-row xl:items-center xl:justify-between">
@@ -304,7 +278,7 @@ export function OrdersAdmin() {
               title={orders.length === 0 ? "Chưa có đơn nước nào" : "Không có đơn phù hợp"}
               description={
                 orders.length === 0
-                  ? "Khi khách gửi đơn, nội dung sẽ xuất hiện tại đây và trong nhóm Zalo nhân sự."
+                  ? "Khi khách gửi đơn, nội dung sẽ xuất hiện tại đây."
                   : "Thử từ khoá hoặc trạng thái khác."
               }
             />
@@ -336,7 +310,7 @@ export function OrdersAdmin() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span className="font-mono text-sm font-bold text-ink">
-                            #{shortId(order.id)}
+                            #{formatOrderNo(order.orderNo)}
                           </span>
                           <span className="text-[10px] text-muted">
                             {formatTime(order.createdAt)}
@@ -422,6 +396,19 @@ export function OrdersAdmin() {
                             <CheckCircle2 className="size-3.5 text-sage" />
                           ) : (
                             <Copy className="size-3.5" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void copyStaffLink(order)}
+                          disabled={!order.staffUrl}
+                          className="grid size-8 shrink-0 place-items-center rounded-lg border border-line text-muted transition hover:border-terracotta/30 hover:text-terracotta disabled:opacity-50 disabled:cursor-not-allowed"
+                          title="Sao chép link cập nhật đơn cho nhân sự"
+                        >
+                          {copiedStaffId === order.id ? (
+                            <CheckCircle2 className="size-3.5 text-sage" />
+                          ) : (
+                            <Link2 className="size-3.5" />
                           )}
                         </button>
                       </div>

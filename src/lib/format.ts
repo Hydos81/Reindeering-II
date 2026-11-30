@@ -37,8 +37,12 @@ export function formatTime(value: string | null | undefined) {
   }).format(date);
 }
 
-export function shortId(id: string) {
-  return id.replace(/-/g, "").slice(0, 6).toUpperCase();
+export function formatOrderNo(value: number) {
+  return `#${String(Math.max(0, Math.trunc(value))).padStart(3, "0")}`;
+}
+
+export function formatTicketNo(value: number) {
+  return `RDR-${String(Math.max(0, Math.trunc(value))).padStart(3, "0")}`;
 }
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {
