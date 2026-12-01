@@ -254,11 +254,26 @@ function installRetryTrigger() {
   Logger.log("Đã cài trigger tự động thử lại mỗi 15 phút.");
 }
 
+function installFormTrigger() {
+  var book = SpreadsheetApp.getActiveSpreadsheet();
+  if (!book) throw new Error("Hãy mở Apps Script từ Google Sheet (Tiện ích mở rộng → Apps Script).");
+
+  var triggers = ScriptApp.getProjectTriggers();
+  for (var i = 0; i < triggers.length; i++) {
+    if (triggers[i].getHandlerFunction() === "syncAndSend") {
+      ScriptApp.deleteTrigger(triggers[i]);
+    }
+  }
+  ScriptApp.newTrigger("syncAndSend").forSpreadsheet(book).onFormSubmit().create();
+  Logger.log("Đã cài trigger chạy syncAndSend mỗi khi có phản hồi mới.");
+}
+
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu("Vé Reindeering")
     .addItem("Đồng bộ & gửi vé", "syncAndSend")
     .addItem("Thử lại dòng lỗi", "retryFailedRows")
+    .addItem("Cài trigger phản hồi mới", "installFormTrigger")
     .addItem("Cài tự động thử lại (15 phút)", "installRetryTrigger")
     .addToUi();
 }

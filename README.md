@@ -95,28 +95,29 @@ Toàn bộ truy cập dữ liệu diễn ra ở server bằng service role key. 
 
 ### Cách 1 — Dán trực tiếp
 
-Vào **Khách & vé → Nhập danh sách**, sao chép vùng dữ liệu từ Google Sheets và dán. Cột mặc định:
+Vào **Khách & vé → Nhập danh sách**, sao chép vùng dữ liệu từ Google Sheets và dán. Thứ tự cột:
 
 ```text
-Mã vé | Tên khách | SĐT | Ghi chú
+Tên khách | SĐT | Email | Số lượng vé | Ghi chú
 ```
 
-Hỗ trợ TSV, CSV, dấu `;`, dòng tiêu đề hoặc không. Mã vé đã tồn tại sẽ cập nhật tên/SĐT/ghi chú, không làm mất check-in hay đơn đã đặt.
+Hỗ trợ TSV, CSV, dấu `;`, dòng tiêu đề hoặc không. Hệ thống tự cấp mã `RDR-XXX` cho từng vé; khách đã có sẽ được cập nhật thông tin mà không mất check-in hay đơn đã đặt.
 
 ### Cách 2 — Apps Script tự đồng bộ
 
-File mẫu: `public/google-apps-script/Code.gs` (tải tại `/google-apps-script/Code.gs`).
+File mẫu: `public/google-apps-script/Code.gs` (tải tại `/google-apps-script/Code.gs`). Script xin mã vé qua webhook, ghi vào cột **Mã vé (hệ thống)**, cập nhật **Trạng thái gửi mail** và gửi email xác nhận cho khách.
 
 1. Mở Google Sheet → **Tiện ích mở rộng → Apps Script**.
 2. Dán nội dung `Code.gs`.
 3. Vào **Cài đặt dự án → Thuộc tính tập lệnh**, thêm:
-   - `WEBHOOK_URL`: URL lấy ở `/admin/connect`
-   - `WEBHOOK_SECRET`: trùng với `SHEETS_WEBHOOK_SECRET`
+   - `WEBHOOK_URL`: `https://reindeering-ii.vercel.app/api/integrations/sheets` (xem thêm ở `/admin/connect`)
+   - `WEBHOOK_SECRET`: trùng với `SHEETS_WEBHOOK_SECRET` trên Vercel
    - `SHEET_NAME` (không bắt buộc): tên tab cần đồng bộ
-4. Lưu, chạy hàm `syncTickets` một lần để cấp quyền.
-5. Tải lại Sheet và dùng menu **Vé Reindeering** để đồng bộ hoặc cài trigger mỗi 5 phút.
+4. Lưu, chạy hàm `setup()` một lần để cấp quyền và thêm các cột hệ thống.
+5. Chạy `installFormTrigger()` để xử lý ngay mỗi phản hồi mới, và `installRetryTrigger()` để tự thử lại dòng lỗi mỗi 15 phút.
+6. Menu **Vé Reindeering** trong Sheet có các lệnh thủ công: đồng bộ & gửi vé, thử lại dòng lỗi, cài trigger.
 
-Google Apps Script phải gọi được URL công khai; `localhost` không hoạt động.
+Email xác nhận gửi tới địa chỉ khách khai trong form; nếu khách không có email, bản sao được gửi tới `ADMIN_EMAIL` trong `Code.gs`. Google Apps Script phải gọi được URL công khai; `localhost` không hoạt động.
 
 ## Mã QR vé
 
