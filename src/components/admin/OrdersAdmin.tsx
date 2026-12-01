@@ -101,8 +101,8 @@ export function OrdersAdmin() {
       setNotice({
         message:
           status === "done"
-            ? `Đơn #${formatOrderNo(order.orderNo)} đã xong món.`
-            : `Đơn #${formatOrderNo(order.orderNo)} đã được giao.`,
+            ? `Đơn ${formatOrderNo(order.orderNo)} đã xong món.`
+            : `Đơn ${formatOrderNo(order.orderNo)} đã được giao.`,
         tone: "success",
       });
       window.setTimeout(() => void load(true), 1200);
@@ -143,7 +143,7 @@ export function OrdersAdmin() {
       await navigator.clipboard.writeText(url);
       setCopiedStaffId(order.id);
       setNotice({
-        message: `Đã sao chép link nhân sự đơn #${formatOrderNo(order.orderNo)}.`,
+        message: `Đã sao chép link nhân sự đơn ${formatOrderNo(order.orderNo)}.`,
         tone: "success",
       });
       window.setTimeout(() => setCopiedStaffId(null), 2000);

@@ -515,7 +515,7 @@ export function TicketsAdmin() {
       </Card>
 
       <TicketDialog
-        key={editor ? `${editor.mode}:${editor.mode === "edit" ? editor.ticket.id : "new"}` : "closed"}
+        key={editor ? `${editor.mode}:${editor.mode === "edit" ? editor.ticket.id : "new"}` : "ticket-closed"}
         state={editor}
         onClose={() => setEditor(null)}
         onSaved={(message) => {
@@ -526,7 +526,7 @@ export function TicketsAdmin() {
       />
 
       <ImportDialog
-        key={importOpen ? "open" : "closed"}
+        key={importOpen ? "import-open" : "import-closed"}
         open={importOpen}
         onClose={() => setImportOpen(false)}
         onImported={() => refresh()}
@@ -746,7 +746,7 @@ function TicketDialog({
   onSaved: (message: string) => void;
 }) {
   const ticket = state?.mode === "edit" ? state.ticket : null;
-  const [code, setCode] = useState(ticket?.code ?? "");
+  const [quantity, setQuantity] = useState("1");
   const [guestName, setGuestName] = useState(ticket?.guestName ?? "");
   const [phone, setPhone] = useState(ticket?.phone ?? "");
   const [note, setNote] = useState(ticket?.note ?? "");
@@ -761,15 +761,28 @@ function TicketDialog({
       if (ticket) {
         await adminFetch(`/api/admin/tickets/${ticket.id}`, {
           method: "PATCH",
-          body: JSON.stringify({ action: "update", code, guestName, phone, note }),
+          body: JSON.stringify({ action: "update", guestName, phone, note }),
         });
-        onSaved(`Đã cập nhật vé ${code.trim().toUpperCase()}.`);
+        onSaved(`Đã cập nhật vé ${ticket.code}.`);
       } else {
-        await adminFetch("/api/admin/tickets", {
-          method: "POST",
-          body: JSON.stringify({ code, guestName, phone, note }),
-        });
-        onSaved(`Đã thêm vé ${code.trim().toUpperCase()}.`);
+        const result = await adminFetch<{ tickets?: { code: string }[] }>(
+          "/api/admin/tickets",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              guestName,
+              phone,
+              note,
+              quantity: Math.max(1, Math.min(50, Number(quantity) || 1)),
+            }),
+          },
+        );
+        const codes = (result?.tickets ?? []).map((item) => item.code);
+        onSaved(
+          codes.length > 0
+            ? `Đã tạo ${codes.length} vé: ${codes.join(", ")}.`
+            : "Đã tạo vé mới.",
+        );
       }
     } catch (saveError) {
       setError(errorMessage(saveError, "Không lưu được thông tin vé."));
@@ -788,7 +801,7 @@ function TicketDialog({
       description={
         ticket
           ? "Có thể chỉnh thông tin khách kể cả khi vé đã được dùng."
-          : "Tạo mã vé để khách dùng khi đặt nước."
+          : "Hệ thống tự cấp mã RDR-XXX cho từng vé được tạo."
       }
       footer={
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -799,7 +812,7 @@ function TicketDialog({
             variant="primary"
             type="submit"
             form="ticket-editor-form"
-            disabled={saving || !code.trim() || !guestName.trim()}
+            disabled={saving || !guestName.trim()}
           >
             {saving && <Loader2 className="size-4 animate-spin" />}
             {ticket ? "Lưu thay đổi" : "Thêm vé"}
@@ -814,23 +827,33 @@ function TicketDialog({
             {error}
           </div>
         )}
-        <Field
-          label="Mã vé"
-          htmlFor="ticket-editor-code"
-          hint="3–32 ký tự: chữ, số, dấu chấm, gạch ngang hoặc gạch dưới."
-        >
-          <input
-            id="ticket-editor-code"
-            value={code}
-            onChange={(event) => setCode(event.target.value.toUpperCase())}
-            placeholder="VE-A1B2"
-            autoCapitalize="characters"
-            spellCheck={false}
-            maxLength={32}
-            className={cn(fieldClass, "font-mono font-bold tracking-wider")}
-            required
-          />
-        </Field>
+        {ticket ? (
+          <Field label="Mã vé" htmlFor="ticket-editor-code" hint="Mã do hệ thống cấp, không chỉnh sửa.">
+            <input
+              id="ticket-editor-code"
+              value={ticket.code}
+              readOnly
+              className={cn(fieldClass, "font-mono font-bold tracking-wider opacity-70")}
+            />
+          </Field>
+        ) : (
+          <Field
+            label="Số lượng vé"
+            htmlFor="ticket-editor-quantity"
+            hint="Mỗi vé nhận một mã RDR-XXX riêng, tối đa 50 vé mỗi lần."
+          >
+            <input
+              id="ticket-editor-quantity"
+              type="number"
+              min={1}
+              max={50}
+              value={quantity}
+              onChange={(event) => setQuantity(event.target.value)}
+              className={fieldClass}
+              required
+            />
+          </Field>
+        )}
         <Field label="Tên khách" htmlFor="ticket-editor-name">
           <input
             id="ticket-editor-name"
@@ -990,9 +1013,10 @@ function ImportDialog({
             <div>
               <p className="font-bold">Cách dán từ Google Sheets</p>
               <p className="mt-1 text-muted">
-                Chọn 4 cột <strong>Mã vé, Tên khách, SĐT, Ghi chú</strong>, sao chép
-                rồi dán bên dưới. Dòng tiêu đề có thể có hoặc không. Mã vé đã tồn
-                tại sẽ được cập nhật, không mất trạng thái check-in hay đơn nước.
+                Chọn các cột <strong>Tên khách, SĐT, Email, Số lượng vé, Ghi chú</strong>,
+                sao chép rồi dán bên dưới. Dòng tiêu đề có thể có hoặc không. Hệ thống
+                tự cấp mã RDR-XXX cho từng vé; khách đã có sẽ được cập nhật thông tin
+                mà không mất check-in hay đơn nước.
               </p>
             </div>
           </div>
