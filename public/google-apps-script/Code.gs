@@ -7,6 +7,7 @@
 var WEBHOOK_URL = PropertiesService.getScriptProperties().getProperty("WEBHOOK_URL") || "";
 var WEBHOOK_SECRET = PropertiesService.getScriptProperties().getProperty("WEBHOOK_SECRET") || "";
 var SHEET_NAME = PropertiesService.getScriptProperties().getProperty("SHEET_NAME") || "Câu trả lời biểu mẫu 1";
+var SPREADSHEET_ID = PropertiesService.getScriptProperties().getProperty("SPREADSHEET_ID") || "";
 var PROJECT_NAME = "Reindeering II: Giao thời";
 var TICKET_PRICE = 0;
 var ADMIN_EMAIL = "nguyenkhuyenspecial@gmail.com";
@@ -31,11 +32,35 @@ var OUT = {
   warnings: "Cảnh báo",
 };
 
+// Tiêu đề form có thể thay đổi đôi chút; dò theo từ khoá để không vỡ khi đổi chữ.
+var COLUMN_PATTERNS = {
+  timestamp: /dấu thời gian|timestamp/i,
+  email: /e-?mail/i,
+  guestName: /họ (và )?tên|tên khách|họ tên/i,
+  phone: /điện thoại|sđt|phone/i,
+  quantity: /số lượng/i,
+  note: /câu hỏi|ghi chú/i,
+  deliverySlot: /khung giờ|giờ giao/i,
+  address: /địa chỉ/i,
+};
+
+function columnIndex_(headers, exactName, pattern) {
+  var exact = findCol_(headers, exactName);
+  if (exact > 0) return exact - 1;
+  if (!pattern) return -1;
+  for (var i = 0; i < headers.length; i++) {
+    var header = String(headers[i] == null ? "" : headers[i]).trim();
+    if (header && pattern.test(header)) return i;
+  }
+  return -1;
+}
+
 function config_() {
   if (!WEBHOOK_URL) throw new Error("Chưa cấu hình WEBHOOK_URL trong Thuộc tính tập lệnh.");
   if (!WEBHOOK_SECRET) throw new Error("Chưa cấu hình WEBHOOK_SECRET trong Thuộc tính tập lệnh.");
 
-  var book = SpreadsheetApp.getActiveSpreadsheet();
+  var book = SPREADSHEET_ID ? SpreadsheetApp.openById(SPREADSHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
+  if (!book) throw new Error("Không mở được bảng tính. Hãy mở Apps Script từ Google Sheet.");
   var sheet = SHEET_NAME ? book.getSheetByName(SHEET_NAME) : book.getSheets()[0];
   if (!sheet) throw new Error('Không tìm thấy tab "' + SHEET_NAME + '".');
 
@@ -64,6 +89,19 @@ function setup() {
     sheet.getRange(1, sheet.getLastColumn()).setValue(OUT.warnings);
   }
 
+  headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  var missing = [];
+  var keys = Object.keys(COLUMN_PATTERNS);
+  for (var i = 0; i < keys.length; i++) {
+    var key = keys[i];
+    var idx = columnIndex_(headers, HEADERS[key], COLUMN_PATTERNS[key]);
+    if (idx < 0 && key !== "deliverySlot" && key !== "address") missing.push(HEADERS[key]);
+    Logger.log(key + " → " + (idx < 0 ? "KHÔNG THẤY" : 'cột "' + headers[idx] + '"'));
+  }
+  if (missing.length) {
+    throw new Error("Thiếu cột bắt buộc: " + missing.join(", ") + ". Hãy kiểm tra tiêu đề ở dòng 1.");
+  }
+
   Logger.log("Đã tạo cột hệ thống thành công.");
 }
 
@@ -76,8 +114,18 @@ function processRow_(sheet, row, allowInProgress) {
     for (var i = 0; i < headers.length; i++) if (headers[i] === name) return i;
     return -1;
   };
-  var getStr = function (name) {
-    var i = colOf(name);
+  var col = {
+    timestamp: columnIndex_(headers, HEADERS.timestamp, COLUMN_PATTERNS.timestamp),
+    email: columnIndex_(headers, HEADERS.email, COLUMN_PATTERNS.email),
+    guestName: columnIndex_(headers, HEADERS.guestName, COLUMN_PATTERNS.guestName),
+    phone: columnIndex_(headers, HEADERS.phone, COLUMN_PATTERNS.phone),
+    quantity: columnIndex_(headers, HEADERS.quantity, COLUMN_PATTERNS.quantity),
+    note: columnIndex_(headers, HEADERS.note, COLUMN_PATTERNS.note),
+    deliverySlot: columnIndex_(headers, HEADERS.deliverySlot, COLUMN_PATTERNS.deliverySlot),
+    address: columnIndex_(headers, HEADERS.address, COLUMN_PATTERNS.address),
+  };
+  var getStr = function (key) {
+    var i = col[key];
     return i < 0 ? "" : String(values[i] == null ? "" : values[i]).trim();
   };
   var setCell = function (name, value) {
@@ -85,18 +133,19 @@ function processRow_(sheet, row, allowInProgress) {
     if (c > 0) sheet.getRange(row, c).setValue(value);
   };
 
-  var status = getStr(OUT.status);
+  var statusCol = findCol_(headers, OUT.status);
+  var status = statusCol > 0 ? String(values[statusCol - 1] == null ? "" : values[statusCol - 1]).trim() : "";
   var shouldRetry = status.indexOf("LỖI") === 0 || (allowInProgress && status === IN_PROGRESS);
   if (status !== "" && !shouldRetry) return;
 
-  var timestamp = getStr(HEADERS.timestamp);
-  var email = getStr(HEADERS.email);
-  var name = getStr(HEADERS.guestName);
-  var phone = getStr(HEADERS.phone);
-  var quantityStr = getStr(HEADERS.quantity);
-  var note = getStr(HEADERS.note);
-  var deliverySlot = getStr(HEADERS.deliverySlot);
-  var address = getStr(HEADERS.address);
+  var timestamp = getStr("timestamp");
+  var email = getStr("email");
+  var name = getStr("guestName");
+  var phone = getStr("phone");
+  var quantityStr = getStr("quantity");
+  var note = getStr("note");
+  var deliverySlot = getStr("deliverySlot");
+  var address = getStr("address");
 
   if (!name) {
     setCell(OUT.status, "LỖI: Thiếu tên khách");
@@ -255,7 +304,7 @@ function installRetryTrigger() {
 }
 
 function installFormTrigger() {
-  var book = SpreadsheetApp.getActiveSpreadsheet();
+  var book = SPREADSHEET_ID ? SpreadsheetApp.openById(SPREADSHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
   if (!book) throw new Error("Hãy mở Apps Script từ Google Sheet (Tiện ích mở rộng → Apps Script).");
 
   var triggers = ScriptApp.getProjectTriggers();
