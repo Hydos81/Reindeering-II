@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowUpRight,
   BadgeCheck,
+  BellRing,
   CalendarDays,
   CheckCircle2,
   ClipboardList,
@@ -31,6 +32,7 @@ import {
 import { adminFetch, errorMessage } from "@/lib/admin-client";
 import type { OverviewData } from "@/lib/admin-types";
 import { cn } from "@/lib/format";
+import { pushPermission, pushSupport, subscribeToPush } from "@/lib/push-client";
 
 const SHORTCUTS = [
   {
@@ -95,6 +97,7 @@ function Meter({
 export default function AdminIndexPage() {
   const [data, setData] = useState<OverviewData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [pushPrompt, setPushPrompt] = useState<"hidden" | "ready" | "working">("hidden");
   const [notice, setNotice] = useState<{
     message: string;
     tone: "success" | "error" | "info";
@@ -121,8 +124,42 @@ export default function AdminIndexPage() {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    // Chỉ nhắc một lần khi thiết bị chưa từng cấp quyền thông báo.
+    if (pushSupport() === "ready" && pushPermission() === "default") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setPushPrompt("ready");
+    }
+  }, []);
+
   const stats = data?.stats;
   const integrations = data?.integrations;
+
+  async function enablePush() {
+    const publicKey = integrations?.push.publicKey;
+    if (!publicKey) return;
+    setPushPrompt("working");
+    const result = await subscribeToPush(publicKey);
+    setPushPrompt("hidden");
+    if (result.ok) {
+      setNotice({
+        message: "Đã bật thông báo đẩy trên thiết bị này.",
+        tone: "success",
+      });
+      void load();
+    } else if (result.reason === "denied") {
+      setNotice({
+        message:
+          "Bạn đã từ chối quyền thông báo. Có thể bật lại trong cài đặt trình duyệt.",
+        tone: "error",
+      });
+    }
+  }
+
+  const showPushPrompt =
+    pushPrompt !== "hidden" &&
+    Boolean(integrations?.push.configured) &&
+    Boolean(integrations?.push.publicKey);
 
   return (
     <div>
@@ -137,6 +174,34 @@ export default function AdminIndexPage() {
           </Button>
         }
       />
+
+      {showPushPrompt && (
+        <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-terracotta/25 bg-gold-soft/40 p-3.5 sm:flex-row sm:items-center">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-paper text-terracotta ring-1 ring-line">
+            <BellRing className="size-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-ink">Bật thông báo đơn nước mới</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted">
+              Cho phép trình duyệt hiển thị thông báo để quầy không bỏ lỡ đơn của khách.
+            </p>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <Button
+              variant="primary"
+              size="sm"
+              loading={pushPrompt === "working"}
+              onClick={() => void enablePush()}
+            >
+              <BellRing className="size-4" />
+              Bật thông báo
+            </Button>
+            <Button size="sm" onClick={() => setPushPrompt("hidden")}>
+              Để sau
+            </Button>
+          </div>
+        </div>
+      )}
 
       <div className="mb-4 grid grid-cols-2 gap-2.5 lg:grid-cols-3 xl:grid-cols-6">
         <StatCard
