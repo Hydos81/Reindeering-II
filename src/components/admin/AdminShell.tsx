@@ -20,6 +20,7 @@ import { Brand } from "@/components/Brand";
 import { apiFetch } from "@/lib/client";
 import { EVENT_NAME } from "@/lib/config";
 import { cn } from "@/lib/format";
+import { unsubscribeFromPush } from "@/lib/push-client";
 
 const NAV = [
   {
@@ -184,6 +185,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   async function logout() {
     setLoggingOut(true);
+    // Huỷ đăng ký thiết bị trước khi xoá phiên: API huỷ cần cookie đăng nhập.
+    await unsubscribeFromPush().catch(() => undefined);
     await apiFetch("/api/admin/logout", { method: "POST" }).catch(() => null);
     window.location.replace("/admin/login");
   }
