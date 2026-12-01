@@ -80,26 +80,20 @@ function config_() {
 function setup() {
   var cfg = config_();
   var sheet = cfg.sheet;
-  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  var lastCol = Math.max(sheet.getLastColumn(), 1);
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
 
-  if (findCol_(headers, OUT.codes) < 0) {
-    sheet.insertColumnAfter(sheet.getLastColumn());
-    sheet.getRange(1, sheet.getLastColumn()).setValue(OUT.codes);
-    headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  var systemColumns = [OUT.codes, OUT.status, OUT.warnings];
+  for (var s = 0; s < systemColumns.length; s++) {
+    if (findCol_(headers, systemColumns[s]) < 0) {
+      // Ghi rõ chỉ số cột: getLastColumn() không cập nhật ngay sau insertColumnAfter.
+      lastCol += 1;
+      sheet.insertColumnAfter(lastCol - 1);
+      sheet.getRange(1, lastCol).setValue(systemColumns[s]);
+      headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+    }
   }
-
-  if (findCol_(headers, OUT.status) < 0) {
-    sheet.insertColumnAfter(sheet.getLastColumn());
-    sheet.getRange(1, sheet.getLastColumn()).setValue(OUT.status);
-    headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
-  }
-
-  if (findCol_(headers, OUT.warnings) < 0) {
-    sheet.insertColumnAfter(sheet.getLastColumn());
-    sheet.getRange(1, sheet.getLastColumn()).setValue(OUT.warnings);
-  }
-
-  headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
   var missing = [];
   var keys = Object.keys(COLUMN_PATTERNS);
   var phoneIdx = -1;
@@ -158,7 +152,7 @@ function processRow_(sheet, row, allowInProgress) {
     : String(tsValue == null ? "" : tsValue).trim();
   var email = getStr("email");
   var name = getStr("guestName");
-  var phone = getStr("phone");
+  var phone = normalizePhone_(getStr("phone"));
   var quantityStr = getStr("quantity");
   var note = getStr("note");
   var deliverySlot = getStr("deliverySlot");
@@ -255,6 +249,13 @@ function sendConfirmationEmails_(codes, email, name, phone, quantity, note, deli
   } else {
     MailApp.sendEmail({ to: ADMIN_EMAIL, subject: "[CLB] " + subject + " - " + name, plainBody: plain, htmlBody: html });
   }
+}
+
+function normalizePhone_(value) {
+  var s = String(value == null ? "" : value).replace(/[\s.\-()]/g, "");
+  if (/^84\d{9}$/.test(s)) s = "0" + s.slice(2);
+  if (/^[235789]\d{8}$/.test(s)) s = "0" + s;
+  return s;
 }
 
 function escapeHtml_(value) {
