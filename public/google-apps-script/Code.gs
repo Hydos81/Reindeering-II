@@ -46,11 +46,11 @@ var COLUMN_PATTERNS = {
   timestamp: /dấu thời gian|timestamp/i,
   email: /e-?mail/i,
   guestName: /họ (và )?tên|tên khách|họ tên/i,
-  phone: /điện thoại|sđt|phone/i,
+  phone: /[đĐ]iện thoại|sđt|phone/i,
   quantity: /số lượng/i,
   note: /câu hỏi|ghi chú/i,
   deliverySlot: /khung giờ|giờ giao/i,
-  address: /địa chỉ/i,
+  address: /[đĐ]ịa chỉ/i,
 };
 
 function columnIndex_(headers, exactName, pattern) {
@@ -102,14 +102,22 @@ function setup() {
   headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
   var missing = [];
   var keys = Object.keys(COLUMN_PATTERNS);
+  var phoneIdx = -1;
   for (var i = 0; i < keys.length; i++) {
     var key = keys[i];
     var idx = columnIndex_(headers, HEADERS[key], COLUMN_PATTERNS[key]);
+    if (key === "phone") phoneIdx = idx;
     if (idx < 0 && key !== "deliverySlot" && key !== "address") missing.push(HEADERS[key]);
     Logger.log(key + " → " + (idx < 0 ? "KHÔNG THẤY" : 'cột "' + headers[idx] + '"'));
   }
   if (missing.length) {
     throw new Error("Thiếu cột bắt buộc: " + missing.join(", ") + ". Hãy kiểm tra tiêu đề ở dòng 1.");
+  }
+
+  // Giữ số điện thoại dạng chữ để không mất số 0 ở đầu.
+  if (phoneIdx >= 0) {
+    var bodyRows = Math.max(sheet.getMaxRows() - 1, 1);
+    sheet.getRange(2, phoneIdx + 1, bodyRows, 1).setNumberFormat("@");
   }
 
   Logger.log("Đã tạo cột hệ thống thành công.");
@@ -120,10 +128,6 @@ function processRow_(sheet, row, allowInProgress) {
   var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
   var values = sheet.getRange(row, 1, 1, lastCol).getValues()[0];
 
-  var colOf = function (name) {
-    for (var i = 0; i < headers.length; i++) if (headers[i] === name) return i;
-    return -1;
-  };
   var col = {
     timestamp: columnIndex_(headers, HEADERS.timestamp, COLUMN_PATTERNS.timestamp),
     email: columnIndex_(headers, HEADERS.email, COLUMN_PATTERNS.email),
@@ -148,7 +152,10 @@ function processRow_(sheet, row, allowInProgress) {
   var shouldRetry = status.indexOf("LỖI") === 0 || (allowInProgress && status === IN_PROGRESS);
   if (status !== "" && !shouldRetry) return;
 
-  var timestamp = getStr("timestamp");
+  var tsValue = col.timestamp < 0 ? "" : values[col.timestamp];
+  var timestamp = tsValue instanceof Date
+    ? tsValue.toISOString()
+    : String(tsValue == null ? "" : tsValue).trim();
   var email = getStr("email");
   var name = getStr("guestName");
   var phone = getStr("phone");
