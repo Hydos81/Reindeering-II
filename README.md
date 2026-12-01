@@ -33,13 +33,13 @@ Mở:
 - Trang khách: http://localhost:3000
 - Quản trị: http://localhost:3000/admin
 
-File `.env.local` đã được tạo sẵn cho môi trường phát triển. Mật khẩu quản trị mặc định là `admin123`; hãy đổi trước khi dùng thật. Nếu muốn tạo lại từ mẫu:
+File `.env.local` đã được tạo sẵn cho môi trường phát triển. Đặt `ADMIN_PASSWORD` trong `.env.local` trước khi đăng nhập `/admin`; nếu muốn tạo lại từ mẫu:
 
 ```bash
 copy .env.example .env.local
 ```
 
-Lệnh `npm run seed` tạo menu mẫu và 10 vé demo (`DEMO-001`…`DEMO-010`), tất cả đều đã được check-in và sẵn sàng đặt nước. Chạy lại lệnh này sẽ reset đơn của các vé demo (xóa đơn đã đặt, giải phóng chỗ giữ và đảm bảo check-in) để bạn có thể thử nghiệm nhiều lần. Script bỏ qua bước tạo menu nếu đã có dữ liệu.
+Lệnh `npm run seed` tạo menu mẫu và 10 vé demo (`RDR-001`…`RDR-010`), tất cả đều đã được check-in và sẵn sàng đặt nước. Chạy lại lệnh này sẽ reset đơn của các vé demo (xóa đơn đã đặt, giải phóng chỗ giữ và đảm bảo check-in) để bạn có thể thử nghiệm nhiều lần. Script bỏ qua bước tạo menu nếu đã có dữ liệu.
 
 ### Dữ liệu cục bộ
 
@@ -69,6 +69,9 @@ Mã QR của từng vé mở liên kết dạng `/?code=MA-VE` và tự điền 
 | `NEXT_PUBLIC_SUPABASE_URL` | Production | URL project Supabase. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Production | Service role key — chỉ đặt trên server. |
 | `SUPABASE_STORAGE_BUCKET` | Không | Mặc định `menu-images`. |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Production | Khoá công khai VAPID cho Web Push. |
+| `VAPID_PRIVATE_KEY` | Production | Khoá bí mật VAPID — chỉ đặt trên server. |
+| `VAPID_SUBJECT` | Không | `mailto:` liên hệ của ban tổ chức. |
 | `SQLITE_PATH` | Không | Mặc định `data/app.db`. |
 | `NEXT_PUBLIC_EVENT_NAME` | Không | Tên sự kiện (mặc định `Reindeering II: Giao thời`). |
 | `NEXT_PUBLIC_EVENT_VENUE` | Không | Địa điểm. |
