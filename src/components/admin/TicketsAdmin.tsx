@@ -359,6 +359,7 @@ export function TicketsAdmin() {
                   <tr>
                     <th className="px-5 py-2.5">Khách & mã vé</th>
                     <th className="px-4 py-2.5">Liên hệ / ghi chú</th>
+                    <th className="px-4 py-2.5">Email</th>
                     <th className="px-4 py-2.5">Check-in</th>
                     <th className="px-4 py-2.5">Nước</th>
                     <th className="px-5 py-2.5 text-right">Thao tác</th>
@@ -414,6 +415,11 @@ export function TicketsAdmin() {
                         </p>
                       </td>
                       <td className="px-4 py-3.5">
+                        <p className="text-xs font-semibold text-coffee">
+                          {ticket.email || "Chưa có email"}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3.5">
                         <CheckInButton
                           ticket={ticket}
                           working={working}
@@ -461,6 +467,7 @@ export function TicketsAdmin() {
                       </p>
                       <p className="mt-1 text-[10px] text-muted">
                         {ticket.phone || "Chưa có SĐT"}
+                        {ticket.email ? ` · ${ticket.email}` : ""}
                         {ticket.note ? ` · ${ticket.note}` : ""}
                       </p>
                     </div>
