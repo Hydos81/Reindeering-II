@@ -4,10 +4,19 @@
  * đánh dấu trạng thái ĐANG GỬI chống trùng, và gửi email xác nhận cho khách.
  */
 
-var WEBHOOK_URL = PropertiesService.getScriptProperties().getProperty("WEBHOOK_URL") || "";
-var WEBHOOK_SECRET = PropertiesService.getScriptProperties().getProperty("WEBHOOK_SECRET") || "";
-var SHEET_NAME = PropertiesService.getScriptProperties().getProperty("SHEET_NAME") || "Câu trả lời biểu mẫu 1";
-var SPREADSHEET_ID = PropertiesService.getScriptProperties().getProperty("SPREADSHEET_ID") || "";
+// Giá trị được nạp lại mỗi lần chạy để đổi Thuộc tính tập lệnh là có hiệu lực ngay.
+var WEBHOOK_URL = "";
+var WEBHOOK_SECRET = "";
+var SHEET_NAME = "";
+var SPREADSHEET_ID = "";
+
+function loadConfig_() {
+  var props = PropertiesService.getScriptProperties();
+  WEBHOOK_URL = props.getProperty("WEBHOOK_URL") || "";
+  WEBHOOK_SECRET = props.getProperty("WEBHOOK_SECRET") || "";
+  SHEET_NAME = props.getProperty("SHEET_NAME") || "Câu trả lời biểu mẫu 1";
+  SPREADSHEET_ID = props.getProperty("SPREADSHEET_ID") || "";
+}
 var PROJECT_NAME = "Reindeering II: Giao thời";
 var TICKET_PRICE = 0;
 var ADMIN_EMAIL = "nguyenkhuyenspecial@gmail.com";
@@ -56,6 +65,7 @@ function columnIndex_(headers, exactName, pattern) {
 }
 
 function config_() {
+  loadConfig_();
   if (!WEBHOOK_URL) throw new Error("Chưa cấu hình WEBHOOK_URL trong Thuộc tính tập lệnh.");
   if (!WEBHOOK_SECRET) throw new Error("Chưa cấu hình WEBHOOK_SECRET trong Thuộc tính tập lệnh.");
 
@@ -304,6 +314,7 @@ function installRetryTrigger() {
 }
 
 function installFormTrigger() {
+  loadConfig_();
   var book = SPREADSHEET_ID ? SpreadsheetApp.openById(SPREADSHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
   if (!book) throw new Error("Hãy mở Apps Script từ Google Sheet (Tiện ích mở rộng → Apps Script).");
 
