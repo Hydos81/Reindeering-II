@@ -20,7 +20,6 @@ export type OfflineTicketInput = {
   email: string;
   quantity: number;
   codes: string[];
-  note?: string | null;
 };
 
 export function normalizeSheetsAppUrl(value: unknown): string | null {
@@ -93,7 +92,6 @@ export async function pushOfflineTicket(
         email: input.email,
         qty: input.quantity,
         codes: input.codes,
-        note: input.note || "",
       }),
       cache: "no-store",
       redirect: "follow",

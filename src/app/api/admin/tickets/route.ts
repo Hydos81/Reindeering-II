@@ -95,7 +95,6 @@ export async function POST(request: Request) {
         email,
         quantity,
         codes: tickets.map((ticket) => ticket.code),
-        note: field("note") || null,
       });
     } else if (email) {
       sheetSync = {

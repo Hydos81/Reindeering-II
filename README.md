@@ -116,8 +116,11 @@ File mẫu: `public/google-apps-script/Code.gs` (tải tại `/google-apps-scrip
 4. Lưu, chạy hàm `setup()` một lần để cấp quyền và thêm các cột hệ thống.
 5. Chạy `installFormTrigger()` để xử lý ngay mỗi phản hồi mới, và `installRetryTrigger()` để tự thử lại dòng lỗi mỗi 15 phút.
 6. Menu **Vé Reindeering** trong Sheet có các lệnh thủ công: đồng bộ & gửi vé, thử lại dòng lỗi, cài trigger.
+7. Muốn nhập vé trực tiếp trên web cũng ghi vào Sheet và gửi email: **Triển khai → Triển khai mới → Ứng dụng web** (Thực thi: **Tôi**, Truy cập: **Bất kỳ ai**), rồi dán URL `/exec` vào **Kết nối → Đồng bộ vé từ Google Sheets**.
 
 Email xác nhận gửi tới địa chỉ khách khai trong form; nếu khách không có email, bản sao được gửi tới `ADMIN_EMAIL` trong `Code.gs`. Google Apps Script phải gọi được URL công khai; `localhost` không hoạt động.
+
+Vé tạo tay trên web có email sẽ được đẩy về Sheet qua Web App và gửi email bán offline (không có địa chỉ nhận hàng, thời gian nhận, phí ship hay số tiền thanh toán khi nhận hàng).
 
 ## Mã QR vé
 
