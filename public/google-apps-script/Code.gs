@@ -938,3 +938,139 @@ function testWebhook() {
   processRow_(sheet, 2, true);
   Logger.log("Đã test webhook cho dòng 2.");
 }
+
+/* ===================== 10. WEB APP: NHẬN VÉ BÁN OFFLINE TỪ WEB =====================
+ *
+ * Web gọi endpoint này khi staff tạo vé trực tiếp trên trang quản trị. Script sẽ:
+ *   1. Ghi một dòng vào Sheet (địa chỉ để trống => được nhận diện là bán offline).
+ *   2. Ghi mã vé do web cấp vào cột "Mã vé (hệ thống)".
+ *   3. Gửi email xác nhận theo mẫu offline (không có ship/địa chỉ/thanh toán).
+ *
+ * Cách triển khai: Triển khai → Triển khai mới → Loại "Ứng dụng web",
+ * "Thực thi dưới dạng: Tôi", "Ai có quyền truy cập: Mọi người".
+ * Sau đó dán URL /exec vào trang Quản trị → Kết nối.
+ */
+
+function jsonOut_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+// So sánh chuỗi theo thời gian hằng định để tránh lộ thông tin qua thời gian phản hồi.
+function secureEqual_(a, b) {
+  a = String(a == null ? '' : a);
+  b = String(b == null ? '' : b);
+  if (a.length !== b.length) return false;
+  var diff = 0;
+  for (var i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+function doGet() {
+  return jsonOut_({ ok: true, service: 'reindeering-sheets', offline: true });
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) {
+    return jsonOut_({ ok: false, error: 'Hệ thống đang bận, vui lòng thử lại.' });
+  }
+
+  var result = { ok: false };
+  try {
+    loadConfig_();
+    var body = {};
+    try {
+      body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    } catch (parseError) {
+      body = {};
+    }
+
+    if (!WEBHOOK_SECRET || !secureEqual_(body.secret, WEBHOOK_SECRET)) {
+      return jsonOut_({ ok: false, error: 'Sai mã bí mật.' });
+    }
+
+    var name = String(body.name == null ? '' : body.name).trim();
+    var phone = String(body.phone == null ? '' : body.phone).trim();
+    var email = String(body.email == null ? '' : body.email).trim();
+    var qty = parseInt(String(body.qty == null ? '1' : body.qty).replace(/[^\d]/g, ''), 10);
+    if (!qty || qty < 1) qty = 1;
+
+    var codes = [];
+    if (Object.prototype.toString.call(body.codes) === '[object Array]') {
+      codes = body.codes.map(function (c) { return String(c == null ? '' : c).trim(); })
+        .filter(function (c) { return c; });
+    }
+
+    if (!name) return jsonOut_({ ok: false, error: 'Thiếu tên khách.' });
+    if (!/\S+@\S+\.\S+/.test(email)) return jsonOut_({ ok: false, error: 'Email không hợp lệ.' });
+
+    var cfg = config_();
+    var sheet = cfg.sheet;
+    var lastCol = Math.max(sheet.getLastColumn(), 1);
+    var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+    var idx = mapColumns_(headers).idx;
+    var codesCol = findCol_(headers, OUT.codes);
+    var statusCol = findCol_(headers, OUT.status);
+
+    // Chống tạo trùng nếu web gọi lại cùng một đơn.
+    if (codes.length && codesCol > 0 && sheet.getLastRow() > 1) {
+      var existing = sheet.getRange(2, codesCol, sheet.getLastRow() - 1, 1).getValues();
+      for (var r = 0; r < existing.length; r++) {
+        var cell = String(existing[r][0] == null ? '' : existing[r][0]);
+        var allFound = codes.every(function (c) { return cell.indexOf(c) !== -1; });
+        if (allFound) {
+          var existingStatus = statusCol > 0
+            ? String(sheet.getRange(r + 2, statusCol).getValue() || '')
+            : '';
+          if (existingStatus.indexOf('LỖI') !== 0) {
+            return jsonOut_({ ok: true, duplicate: true, row: r + 2, codes: codes, status: existingStatus });
+          }
+          // Dòng cũ bị lỗi: chạy lại để gửi mail.
+          processRow_(sheet, r + 2, true);
+          return jsonOut_({
+            ok: true,
+            retried: true,
+            row: r + 2,
+            codes: codes,
+            status: statusCol > 0 ? String(sheet.getRange(r + 2, statusCol).getValue() || '') : ''
+          });
+        }
+      }
+    }
+
+    var row = sheet.getLastRow() + 1;
+    var record = [];
+    for (var i = 0; i < lastCol; i++) record.push('');
+    var set = function (key, value) {
+      if (idx[key] >= 0) record[idx[key]] = value;
+    };
+    set('timestamp', new Date());
+    set('name', name);
+    set('phone', phone);
+    set('email', email);
+    set('qty', qty);
+    set('place', 'Mua trực tiếp');
+    set('className', '');
+    // Cố ý để trống địa chỉ => processRow_ nhận diện là bán offline.
+
+    sheet.getRange(row, 1, 1, lastCol).setValues([record]);
+    if (codesCol > 0 && codes.length) sheet.getRange(row, codesCol).setValue(codes.join(', '));
+    SpreadsheetApp.flush();
+
+    processRow_(sheet, row);
+
+    var status = statusCol > 0 ? String(sheet.getRange(row, statusCol).getValue() || '') : '';
+    if (status.indexOf('LỖI') === 0) {
+      result = { ok: false, row: row, codes: codes, status: status, error: status };
+    } else {
+      result = { ok: true, row: row, codes: codes, status: status };
+    }
+  } catch (err) {
+    result = { ok: false, error: String(err && err.message ? err.message : err) };
+  } finally {
+    lock.releaseLock();
+  }
+
+  return jsonOut_(result);
+}

@@ -756,6 +756,7 @@ function TicketDialog({
   const [quantity, setQuantity] = useState("1");
   const [guestName, setGuestName] = useState(ticket?.guestName ?? "");
   const [phone, setPhone] = useState(ticket?.phone ?? "");
+  const [email, setEmail] = useState(ticket?.email ?? "");
   const [note, setNote] = useState(ticket?.note ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -772,24 +773,33 @@ function TicketDialog({
         });
         onSaved(`Đã cập nhật vé ${ticket.code}.`);
       } else {
-        const result = await adminFetch<{ tickets?: { code: string }[] }>(
-          "/api/admin/tickets",
-          {
-            method: "POST",
-            body: JSON.stringify({
-              guestName,
-              phone,
-              note,
-              quantity: Math.max(1, Math.min(50, Number(quantity) || 1)),
-            }),
-          },
-        );
+        const result = await adminFetch<{
+          tickets?: { code: string }[];
+          sheetSync?: { status: "sent" | "skipped" | "error"; message?: string };
+        }>("/api/admin/tickets", {
+          method: "POST",
+          body: JSON.stringify({
+            guestName,
+            phone,
+            email,
+            note,
+            quantity: Math.max(1, Math.min(50, Number(quantity) || 1)),
+          }),
+        });
         const codes = (result?.tickets ?? []).map((item) => item.code);
-        onSaved(
+        const created =
           codes.length > 0
             ? `Đã tạo ${codes.length} vé: ${codes.join(", ")}.`
-            : "Đã tạo vé mới.",
-        );
+            : "Đã tạo vé mới.";
+        const sync = result?.sheetSync;
+        const syncNote = !sync
+          ? ""
+          : sync.status === "sent"
+            ? " Email xác nhận đã gửi qua Google Sheets."
+            : sync.status === "skipped"
+              ? ` Chưa gửi email: ${sync.message ?? "thiếu cấu hình"}.`
+              : ` Chưa gửi được email: ${sync.message ?? "lỗi Apps Script"}.`;
+        onSaved(`${created}${syncNote}`);
       }
     } catch (saveError) {
       setError(errorMessage(saveError, "Không lưu được thông tin vé."));
@@ -872,6 +882,23 @@ function TicketDialog({
             required
           />
         </Field>
+        {!ticket && (
+          <Field
+            label="Email khách (tùy chọn)"
+            htmlFor="ticket-editor-email"
+            hint="Có email thì vé được ghi vào Google Sheet và gửi xác nhận bán offline ngay."
+          >
+            <input
+              id="ticket-editor-email"
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="khach@example.com"
+              maxLength={120}
+              className={fieldClass}
+            />
+          </Field>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Số điện thoại" htmlFor="ticket-editor-phone">
             <input

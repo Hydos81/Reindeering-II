@@ -1,7 +1,15 @@
 import { NextResponse } from "next/server";
 import { adminOnly, apiError, badRequest } from "@/lib/api";
 import { repo } from "@/lib/db";
+import {
+  SHEETS_APP_URL_KEY,
+  pushOfflineTicket,
+  type SheetSyncResult,
+} from "@/lib/sheets-app";
 import type { TicketListFilter } from "@/lib/types";
+
+// Apps Script có thể mất vài giây để ghi Sheet và gửi email.
+export const maxDuration = 60;
 
 const SUPPORTED_FILTERS: readonly TicketListFilter[] = [
   "all",
@@ -72,7 +80,31 @@ export async function POST(request: Request) {
       note: field("note") || null,
       quantity,
     });
-    return NextResponse.json({ ok: true, tickets });
+
+    // Vé tạo tay trên web là bán offline: đẩy về Google Sheet để Apps Script
+    // ghi nhận và gửi email xác nhận không kèm phí ship/địa chỉ.
+    let sheetSync: SheetSyncResult = {
+      status: "skipped",
+      message: "Vé không có email nên không gửi xác nhận.",
+    };
+    const sheetsAppUrl = email ? await repo.getSetting(SHEETS_APP_URL_KEY) : null;
+    if (email && sheetsAppUrl) {
+      sheetSync = await pushOfflineTicket(sheetsAppUrl, {
+        name: guestName,
+        phone: field("phone") || null,
+        email,
+        quantity,
+        codes: tickets.map((ticket) => ticket.code),
+        note: field("note") || null,
+      });
+    } else if (email) {
+      sheetSync = {
+        status: "skipped",
+        message: "Chưa cấu hình URL Apps Script Web App trong trang Kết nối.",
+      };
+    }
+
+    return NextResponse.json({ ok: true, tickets, sheetSync });
   } catch (error) {
     return apiError(error);
   }

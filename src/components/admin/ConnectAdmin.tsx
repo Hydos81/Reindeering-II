@@ -118,6 +118,9 @@ export function ConnectAdmin() {
   const [subscribing, setSubscribing] = useState(false);
   const [testing, setTesting] = useState(false);
   const [unsubscribing, setUnsubscribing] = useState(false);
+  const [appUrl, setAppUrl] = useState("");
+  const [appUrlSaving, setAppUrlSaving] = useState(false);
+  const [appUrlTesting, setAppUrlTesting] = useState(false);
 
   const load = useCallback(async (quiet = false) => {
     if (!quiet) setLoading(true);
@@ -156,6 +159,21 @@ export function ConnectAdmin() {
     };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const data = await adminFetch<{ url?: string }>("/api/admin/sheets-app");
+        if (!cancelled) setAppUrl(data.url ?? "");
+      } catch {
+        // Không chặn trang Kết nối nếu chưa đọc được cấu hình.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const sheets = overview?.integrations.sheets;
   const storage = overview?.integrations.storage;
   const push = overview?.integrations.push;
@@ -165,6 +183,38 @@ export function ConnectAdmin() {
   const support = pushSupport();
   const permission = pushPermission();
   const isSubscribed = permission === "granted";
+
+  async function handleSheetsAppUrl(action: "save" | "test") {
+    const url = appUrl.trim();
+    if (!url) {
+      setNotice({ message: "Hãy dán URL Web App (kết thúc bằng /exec).", tone: "error" });
+      return;
+    }
+    if (action === "save") setAppUrlSaving(true);
+    else setAppUrlTesting(true);
+    try {
+      const result = await adminFetch<{ ok?: boolean; message?: string }>(
+        "/api/admin/sheets-app",
+        { method: "POST", body: JSON.stringify({ url, action }) },
+      );
+      if (action === "test") {
+        setNotice({
+          message: result.message ?? (result.ok ? "Kết nối thành công." : "Không kết nối được."),
+          tone: result.ok ? "success" : "error",
+        });
+      } else {
+        setNotice({ message: "Đã lưu URL Web App đồng bộ vé offline.", tone: "success" });
+      }
+    } catch (error) {
+      setNotice({
+        message: errorMessage(error, "Không lưu được URL Web App."),
+        tone: "error",
+      });
+    } finally {
+      if (action === "save") setAppUrlSaving(false);
+      else setAppUrlTesting(false);
+    }
+  }
 
   async function handleSubscribe() {
     if (!push?.publicKey) {
@@ -480,6 +530,11 @@ export function ConnectAdmin() {
                       Chạy <strong>setup()</strong> một lần để cấp quyền, rồi bấm{" "}
                       <strong>Đồng bộ & gửi vé</strong> trong menu Sheet.
                     </>,
+                    <>
+                      Muốn nhập vé trực tiếp trên web: <strong>Triển khai → Ứng dụng web</strong>{" "}
+                      (Thực thi: Tôi, Truy cập: Mọi người), rồi dán URL <code>/exec</code> vào ô
+                      bên dưới.
+                    </>,
                   ]}
                 />
                 <div className="mt-3 flex items-start gap-2 rounded-xl border border-line bg-cream/50 px-3 py-2.5 text-[10px] leading-relaxed text-muted">
@@ -517,6 +572,41 @@ export function ConnectAdmin() {
                   <FileSpreadsheet className="size-4" />
                   Tải Code.gs
                 </a>
+
+                <div className="rounded-2xl border border-line/80 bg-paper p-3.5">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
+                    Vé bán offline → Google Sheet
+                  </p>
+                  <p className="mt-1 text-[10px] leading-relaxed text-muted">
+                    Dán URL Web App của Apps Script để vé tạo trên web được ghi vào Sheet và
+                    gửi email xác nhận (không kèm phí ship, địa chỉ, thanh toán).
+                  </p>
+                  <input
+                    value={appUrl}
+                    onChange={(event) => setAppUrl(event.target.value)}
+                    placeholder="https://script.google.com/macros/s/…/exec"
+                    className="mt-2 w-full rounded-xl border border-line bg-cream/40 px-3 py-2 font-mono text-[10px] text-coffee outline-none focus:border-terracotta/50"
+                  />
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={() => void handleSheetsAppUrl("save")}
+                      disabled={appUrlSaving || appUrlTesting}
+                    >
+                      {appUrlSaving ? <Loader2 className="size-3 animate-spin" /> : <Check className="size-3" />}
+                      Lưu URL
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() => void handleSheetsAppUrl("test")}
+                      disabled={appUrlSaving || appUrlTesting}
+                    >
+                      {appUrlTesting ? <Loader2 className="size-3 animate-spin" /> : <Send className="size-3" />}
+                      Kiểm tra
+                    </Button>
+                  </div>
+                </div>
 
                 <div className="rounded-xl border border-line/70 bg-paper px-3 py-2.5 text-[10px] leading-relaxed text-muted">
                   <p className="flex items-center gap-1.5 font-bold text-coffee">
