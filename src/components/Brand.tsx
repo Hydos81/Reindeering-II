@@ -25,13 +25,14 @@ export function Brand({
             : "border-terracotta/20 bg-gradient-to-br from-cream-deep to-gold-soft/60 text-terracotta",
         )}
       >
-        {/* Logo image - using the actual key visual */}
+        {/* Logo image - using the actual key visual with proper size matching container */}
         <Image
           src="/icon-512.png"
           alt="Reindeering II logo"
           className={cn(
-            "w-16 h-16 rounded-full object-cover",
+            "w-full h-full rounded-full object-contain", // Fit properly in container
             light ? "border-white/10" : "border-white/70",
+            "object-cover", // Keep for the inner icon area
           )}
         />
         <span
