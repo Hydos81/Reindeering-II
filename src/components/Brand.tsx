@@ -25,22 +25,16 @@ export function Brand({
             : "border-terracotta/20 bg-gradient-to-br from-cream-deep to-gold-soft/60 text-terracotta",
         )}
       >
-        {/* Logo image - using the actual key visual with proper fill */}
+        {/* Logo image - using the actual key visual image without extra border */}
         <Image
           fill
           src="/icon-512.png"
           alt="Reindeering II logo"
           className={cn(
             "rounded-full object-contain",
-            light ? "border-white/10" : "border-white/70",
           )}
         />
-        <span
-          className={cn(
-            "absolute inset-1 rounded-xl border",
-            light ? "border-white/10" : "border-white/70",
-          )}
-        />
+        {/* Remove the white border span */}
       </span>
 
       <span className="min-w-0">
