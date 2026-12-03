@@ -310,7 +310,7 @@ export function OrdersAdmin() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span className="font-mono text-sm font-bold text-ink">
-                            #{formatOrderNo(order.orderNo)}
+                            {formatOrderNo(order.orderNo)}
                           </span>
                           <span className="text-[10px] text-muted">
                             {formatTime(order.createdAt)}
@@ -342,6 +342,9 @@ export function OrdersAdmin() {
                             <p className="min-w-0 truncate font-semibold text-ink">
                               {item.quantity > 1 ? `${item.quantity}× ` : ""}
                               {item.itemName}
+                              {item.note ? (
+                                <span className="font-normal text-muted"> ({item.note})</span>
+                              ) : null}
                             </p>
                             <span className="shrink-0 font-mono text-[9px] text-muted">
                               {item.ticketCode}

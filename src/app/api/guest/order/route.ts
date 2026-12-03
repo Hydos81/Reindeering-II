@@ -17,7 +17,9 @@ type OrderPayload = {
   items?: unknown;
 };
 
-type RawOrderItem = { code?: unknown; menuItemId?: unknown };
+type RawOrderItem = { code?: unknown; menuItemId?: unknown; note?: unknown };
+
+const NOTE_MAX = 120;
 
 export async function POST(request: Request) {
   try {
@@ -54,6 +56,8 @@ export async function POST(request: Request) {
       ),
       menuItemId:
         typeof entry?.menuItemId === "string" ? entry.menuItemId.trim() : "",
+      note:
+        typeof entry?.note === "string" ? entry.note.trim().slice(0, NOTE_MAX) || null : null,
     }));
     if (items.some((item) => !item.code || !UUID_PATTERN.test(item.menuItemId))) {
       return badRequest("Thông tin món nước không hợp lệ.");
@@ -99,6 +103,7 @@ export async function POST(request: Request) {
           itemName: line.itemName,
           ticketCode: line.ticketCode,
           quantity: line.quantity,
+          note: line.note,
         })),
       },
     });

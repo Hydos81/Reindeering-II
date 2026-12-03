@@ -204,7 +204,7 @@ export function StaffOrderCard({
               Thẻ đơn nước
             </p>
             <h1 className="mt-1 font-display text-4xl font-semibold leading-tight text-ink sm:text-5xl">
-              #{formatOrderNo(order.orderNo)}
+              {formatOrderNo(order.orderNo)}
             </h1>
             <p className="mt-1.5 text-sm text-muted">
               Nhận lúc {formatTime(order.createdAt)}
@@ -251,6 +251,9 @@ export function StaffOrderCard({
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-bold leading-tight text-ink">
                           {item.itemName}
+                          {item.note ? (
+                            <span className="font-normal text-muted"> ({item.note})</span>
+                          ) : null}
                         </p>
                         <p className="mt-0.5 font-mono text-[10px] text-muted">
                           Vé {item.ticketCode}

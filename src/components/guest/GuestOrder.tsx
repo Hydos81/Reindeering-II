@@ -65,7 +65,7 @@ type PlacedOrder = {
   seat: string;
   status: OrderStatus;
   createdAt: string;
-  items: Array<{ itemName: string; ticketCode: string; quantity: number }>;
+  items: Array<{ itemName: string; ticketCode: string; quantity: number; note: string | null }>;
 };
 
 type SavedSession = { token: string; name: string; seat: string };
@@ -135,6 +135,7 @@ export function GuestOrder() {
   const [reservation, setReservation] = useState<Reservation | null>(null);
   const [activeCode, setActiveCode] = useState("");
   const [choices, setChoices] = useState<Record<string, string>>({});
+  const [notes, setNotes] = useState<Record<string, string>>({});
   const [clock, setClock] = useState(() => Date.now());
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [placing, setPlacing] = useState(false);
@@ -153,6 +154,7 @@ export function GuestOrder() {
       );
       setReservation(data);
       setChoices({});
+      setNotes({});
       setActiveCode(data.tickets[0]?.code ?? "");
       setGuestName(name);
       setSeat(guestSeat);
@@ -338,6 +340,7 @@ export function GuestOrder() {
     eraseSession();
     setReservation(null);
     setChoices({});
+    setNotes({});
     setPlaced(null);
     setInvalid([]);
     setFormError(null);
@@ -367,6 +370,7 @@ export function GuestOrder() {
             items: tickets.map((ticket) => ({
               code: ticket.code,
               menuItemId: choices[ticket.code],
+              note: notes[ticket.code]?.trim() || null,
             })),
           }),
         },
@@ -774,23 +778,40 @@ export function GuestOrder() {
               return (
                 <div
                   key={ticket.code}
-                  className="flex items-center gap-3 rounded-2xl border border-line bg-cream/50 p-3"
+                  className="rounded-2xl border border-line bg-cream/50 p-3"
                 >
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-coffee text-xs font-bold text-cream">
-                    {index + 1}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-mono text-xs font-bold text-muted">
-                      {ticket.code}
-                    </p>
-                    <p className="truncate text-sm font-semibold text-ink">
-                      {dish?.name ?? "Chưa chọn món"}
-                    </p>
+                  <div className="flex items-center gap-3">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-coffee text-xs font-bold text-cream">
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-mono text-xs font-bold text-muted">
+                        {ticket.code}
+                      </p>
+                      <p className="truncate text-sm font-semibold text-ink">
+                        {dish?.name ?? "Chưa chọn món"}
+                      </p>
+                    </div>
+                    {dish ? (
+                      <CheckCircle2 className="size-5 shrink-0 text-sage" />
+                    ) : (
+                      <Minus className="size-5 shrink-0 text-line" />
+                    )}
                   </div>
-                  {dish ? (
-                    <CheckCircle2 className="size-5 shrink-0 text-sage" />
-                  ) : (
-                    <Minus className="size-5 shrink-0 text-line" />
+                  {dish && (
+                    <input
+                      type="text"
+                      value={notes[ticket.code] ?? ""}
+                      onChange={(event) =>
+                        setNotes((current) => ({
+                          ...current,
+                          [ticket.code]: event.target.value.slice(0, 120),
+                        }))
+                      }
+                      maxLength={120}
+                      placeholder="Ghi chú cho món (ít đá, ít đường…)"
+                      className="mt-2 w-full rounded-xl border border-line bg-paper px-3 py-2 text-xs text-ink outline-none transition placeholder:text-muted/70 focus:border-terracotta/50"
+                    />
                   )}
                 </div>
               );
@@ -852,7 +873,7 @@ export function GuestOrder() {
                       Mã đơn
                     </p>
                     <p className="font-mono text-lg font-bold text-ink">
-                      #{formatOrderNo(placed.orderNo)}
+                      {formatOrderNo(placed.orderNo)}
                     </p>
                   </div>
                   <div className="text-right">
@@ -871,7 +892,12 @@ export function GuestOrder() {
                       className="flex items-center justify-between gap-3 text-sm"
                     >
                       <div className="min-w-0">
-                        <p className="truncate font-semibold text-ink">{item.itemName}</p>
+                        <p className="truncate font-semibold text-ink">
+                          {item.itemName}
+                          {item.note ? (
+                            <span className="font-normal text-muted"> ({item.note})</span>
+                          ) : null}
+                        </p>
                         <p className="font-mono text-[10px] text-muted">{item.ticketCode}</p>
                       </div>
                       <span className="shrink-0 rounded-full bg-paper px-2 py-0.5 text-xs font-bold text-muted ring-1 ring-line">

@@ -62,6 +62,7 @@ create table if not exists public.order_items (
   item_name text not null,
   item_image_url text,
   quantity integer not null default 1,
+  note text,
   created_at timestamptz not null default now()
 );
 
@@ -86,6 +87,7 @@ alter table public.tickets add column if not exists email text;
 alter table public.tickets add column if not exists source_key text;
 alter table public.tickets add column if not exists group_index integer;
 alter table public.orders add column if not exists order_no integer default 0;
+alter table public.order_items add column if not exists note text;
 
 create index if not exists idx_tickets_code on public.tickets (code);
 create index if not exists idx_tickets_reservation on public.tickets (reservation_token);
@@ -395,8 +397,9 @@ begin
   values (p_order_id, v_order_no, trim(p_guest_name), trim(p_seat), 'new', p_guest_token, now());
 
   insert into public.order_items
-    (order_id, ticket_id, ticket_code, menu_item_id, item_name, item_image_url, quantity, created_at)
-  select p_order_id, t.id, t.code, m.id, m.name, m.image_url, 1, now()
+    (order_id, ticket_id, ticket_code, menu_item_id, item_name, item_image_url, quantity, note, created_at)
+  select p_order_id, t.id, t.code, m.id, m.name, m.image_url, 1,
+         nullif(btrim(e->>'note'), ''), now()
   from jsonb_array_elements(p_items) e
   join public.tickets t
     on t.code = upper(trim(e->>'code'))

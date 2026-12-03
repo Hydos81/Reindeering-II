@@ -16,7 +16,6 @@ import {
   Loader2,
   MapPin,
   MessageCircle,
-  QrCode,
   RefreshCw,
   Ticket as TicketIcon,
   Truck,
@@ -32,7 +31,7 @@ import {
 import { adminFetch, errorMessage } from "@/lib/admin-client";
 import type { OverviewData } from "@/lib/admin-types";
 import { cn } from "@/lib/format";
-import { pushPermission, pushSupport, subscribeToPush } from "@/lib/push-client";
+import { pushPermission, pushSupport, subscribeToPush, syncPushSubscription } from "@/lib/push-client";
 
 const SHORTCUTS = [
   {
@@ -52,12 +51,6 @@ const SHORTCUTS = [
     label: "Thực đơn",
     detail: "Chỉnh món, ảnh và trạng thái bán",
     icon: Coffee,
-  },
-  {
-    href: "/admin/qr",
-    label: "Mã QR",
-    detail: "Tạo và in mã QR cho từng vé",
-    icon: QrCode,
   },
 ] as const;
 
@@ -124,33 +117,55 @@ export default function AdminIndexPage() {
     void load();
   }, [load]);
 
-  useEffect(() => {
-    // Chỉ nhắc một lần khi thiết bị chưa từng cấp quyền thông báo.
-    if (pushSupport() === "ready" && pushPermission() === "default") {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setPushPrompt("ready");
-    }
-  }, []);
-
   const stats = data?.stats;
   const integrations = data?.integrations;
+
+  useEffect(() => {
+    const publicKey = integrations?.push.publicKey;
+    if (!publicKey || pushSupport() !== "ready") return;
+    if (pushPermission() !== "granted") {
+      // Chưa cấp quyền hoặc đã từ chối: hiện nhắc để người dùng bật lại.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setPushPrompt("ready");
+      return;
+    }
+    // Quyền đã có nhưng thiết bị có thể chưa được lưu (đổi máy, reset DB,
+    // đổi khoá VAPID). Đồng bộ lại subscription mà không hỏi lại người dùng.
+    void (async () => {
+      const ok = await syncPushSubscription(publicKey);
+      if (!ok) setPushPrompt("ready");
+    })();
+  }, [integrations?.push.publicKey]);
 
   async function enablePush() {
     const publicKey = integrations?.push.publicKey;
     if (!publicKey) return;
     setPushPrompt("working");
-    const result = await subscribeToPush(publicKey);
-    setPushPrompt("hidden");
-    if (result.ok) {
+    try {
+      const result = await subscribeToPush(publicKey);
+      setPushPrompt("hidden");
+      if (result.ok) {
+        setNotice({
+          message: "Đã bật thông báo đẩy trên thiết bị này.",
+          tone: "success",
+        });
+        void load();
+      } else if (result.reason === "denied") {
+        setNotice({
+          message:
+            "Bạn đã từ chối quyền thông báo. Có thể bật lại trong cài đặt trình duyệt.",
+          tone: "error",
+        });
+      } else {
+        setNotice({
+          message: "Trình duyệt này chưa hỗ trợ thông báo đẩy.",
+          tone: "error",
+        });
+      }
+    } catch (error) {
+      setPushPrompt("ready");
       setNotice({
-        message: "Đã bật thông báo đẩy trên thiết bị này.",
-        tone: "success",
-      });
-      void load();
-    } else if (result.reason === "denied") {
-      setNotice({
-        message:
-          "Bạn đã từ chối quyền thông báo. Có thể bật lại trong cài đặt trình duyệt.",
+        message: errorMessage(error, "Không đăng ký được thông báo trên thiết bị này."),
         tone: "error",
       });
     }

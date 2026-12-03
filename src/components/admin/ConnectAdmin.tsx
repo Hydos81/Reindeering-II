@@ -8,11 +8,13 @@ import {
   Cloud,
   Copy,
   Database,
+  Download,
   ExternalLink,
   FileSpreadsheet,
   Image as ImageIcon,
   Link2,
   Loader2,
+  QrCode,
   Send,
   Settings2,
   Smartphone,
@@ -23,6 +25,7 @@ import { Toast } from "@/components/Toast";
 import { Badge, Button, Card, SectionTitle } from "@/components/admin/AdminUi";
 import { adminFetch, errorMessage } from "@/lib/admin-client";
 import type { OverviewData } from "@/lib/admin-types";
+import { APP_URL } from "@/lib/config";
 import { pushPermission, pushSupport, subscribeToPush, unsubscribeFromPush } from "@/lib/push-client";
 import { cn } from "@/lib/format";
 
@@ -121,6 +124,8 @@ export function ConnectAdmin() {
   const [appUrl, setAppUrl] = useState("");
   const [appUrlSaving, setAppUrlSaving] = useState(false);
   const [appUrlTesting, setAppUrlTesting] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState("");
+  const [qrUrl, setQrUrl] = useState(APP_URL);
 
   const load = useCallback(async (quiet = false) => {
     if (!quiet) setLoading(true);
@@ -167,6 +172,34 @@ export function ConnectAdmin() {
         if (!cancelled) setAppUrl(data.url ?? "");
       } catch {
         // Không chặn trang Kết nối nếu chưa đọc được cấu hình.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const local = (value: string) =>
+        value.includes("localhost") || value.includes("127.0.0.1");
+      const origin = window.location.origin;
+      const target = local(APP_URL) && !local(origin) ? origin : APP_URL;
+      try {
+        const QRCode = (await import("qrcode")).default;
+        const dataUrl = await QRCode.toDataURL(target, {
+          width: 400,
+          margin: 2,
+          errorCorrectionLevel: "M",
+          color: { dark: "#2a1c15", light: "#fffdf8" },
+        });
+        if (!cancelled) {
+          setQrUrl(target);
+          setQrDataUrl(dataUrl);
+        }
+      } catch {
+        if (!cancelled) setQrDataUrl("");
       }
     })();
     return () => {
@@ -674,6 +707,56 @@ export function ConnectAdmin() {
                     <code className="font-mono text-coffee">menu-images</code>.
                   </p>
                 </div>
+              </div>
+            </Panel>
+
+            <Panel
+              icon={QrCode}
+              title="Mã QR trang khách"
+              description="Một mã duy nhất mở thẳng tên miền chính. In dán ở quầy để khách tự quét."
+            >
+              <div className="flex flex-col items-center gap-3">
+                <div className="rounded-2xl border border-line bg-white p-3 shadow-sm">
+                  {qrDataUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={qrDataUrl}
+                      alt={`Mã QR mở ${qrUrl}`}
+                      className="size-40"
+                    />
+                  ) : (
+                    <div className="grid size-40 place-items-center">
+                      <Loader2 className="size-6 animate-spin text-terracotta" />
+                    </div>
+                  )}
+                </div>
+                <p className="w-full break-all rounded-xl bg-cream/50 px-3 py-2 text-center font-mono text-[10px] text-coffee">
+                  {qrUrl}
+                </p>
+                <div className="flex w-full flex-wrap items-center justify-center gap-2">
+                  {qrDataUrl && (
+                    <a
+                      href={qrDataUrl}
+                      download="qr-trang-khach.png"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-paper px-3 py-2 text-xs font-semibold text-coffee transition hover:border-terracotta/30 hover:text-terracotta"
+                    >
+                      <Download className="size-3.5" />
+                      Tải ảnh QR
+                    </a>
+                  )}
+                  <CopyButton
+                    value={qrUrl}
+                    label="Sao chép link"
+                    onCopied={(message) => setNotice({ message, tone: "success" })}
+                  />
+                </div>
+                {isLocal(qrUrl) && (
+                  <p className="text-center text-[10px] leading-relaxed text-amber-700">
+                    Đang dùng localhost — điện thoại sẽ không quét được. Đặt{" "}
+                    <code className="font-mono">NEXT_PUBLIC_APP_URL</code> thành tên miền
+                    công khai.
+                  </p>
+                )}
               </div>
             </Panel>
 

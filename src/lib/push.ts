@@ -66,10 +66,16 @@ export async function pushSendNotification(
 // Sends to every registered admin device. Subscriptions the push service says
 // are gone (404/410) are deleted so the table stays clean.
 export async function sendPush(payload: { title: string; body: string; url: string; tag?: string }) {
-  if (!pushConfigured()) return { sent: 0, removed: 0, failed: 0 };
+  if (!pushConfigured()) {
+    console.warn("[push] Bỏ qua: chưa cấu hình VAPID.");
+    return { sent: 0, removed: 0, failed: 0 };
+  }
 
   const subscriptions = await repo.listPushSubscriptions();
-  if (subscriptions.length === 0) return { sent: 0, removed: 0, failed: 0 };
+  if (subscriptions.length === 0) {
+    console.warn("[push] Bỏ qua: chưa có thiết bị nào đăng ký nhận thông báo.");
+    return { sent: 0, removed: 0, failed: 0 };
+  }
 
   const body = JSON.stringify(payload);
   const results = await Promise.allSettled(
@@ -107,12 +113,16 @@ export async function sendPush(payload: { title: string; body: string; url: stri
 
 export async function sendNewOrderPush(order: Order, baseUrl: string) {
   const drinkCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
-  return sendPush({
+  const result = await sendPush({
     title: `Đơn nước mới ${formatOrderNo(order.orderNo)}`,
     body: `${order.guestName} · ${order.seat} · ${drinkCount} món`,
     url: `${baseUrl}/admin/orders`,
     tag: `order-${order.id}`,
   });
+  console.info(
+    `[push] Đơn ${formatOrderNo(order.orderNo)}: gửi ${result.sent}, lỗi ${result.failed}, xoá ${result.removed}.`,
+  );
+  return result;
 }
 
 export async function sendTestPush(baseUrl: string) {

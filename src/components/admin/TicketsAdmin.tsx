@@ -61,6 +61,15 @@ type EditorState = { mode: "create" } | { mode: "edit"; ticket: Ticket } | null;
 
 type Notice = { message: string; tone: "success" | "error" | "info" };
 
+type BulkAction = "check_in" | "undo_check_in" | "delete" | "reset";
+
+const BULK_META: Record<BulkAction, { label: string; done: string; tone: "warning" | "danger" }> = {
+  check_in: { label: "Check-in hàng loạt", done: "đã check-in", tone: "warning" },
+  undo_check_in: { label: "Bỏ check-in hàng loạt", done: "đã bỏ check-in", tone: "warning" },
+  delete: { label: "Xoá hàng loạt", done: "đã xoá", tone: "danger" },
+  reset: { label: "Hoàn tác hàng loạt", done: "đã hoàn tác", tone: "danger" },
+};
+
 const FILTERS: Array<{ value: TicketListFilter; label: string }> = [
   { value: "all", label: "Tất cả vé" },
   { value: "not_checked_in", label: "Chưa check-in" },
@@ -90,6 +99,9 @@ export function TicketsAdmin() {
   const [resetTarget, setResetTarget] = useState<Ticket | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Ticket | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkAction, setBulkAction] = useState<BulkAction | null>(null);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -151,6 +163,74 @@ export function TicketsAdmin() {
   function refresh() {
     setRevision((value) => value + 1);
     void loadOverview();
+  }
+
+  useEffect(() => {
+    // Keep batch selection scoped to the current search/filter.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSelected(new Set());
+  }, [search, filter]);
+
+  function toggleSelect(id: string) {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  const pageIds = (list?.items ?? []).map((ticket) => ticket.id);
+  const allPageSelected =
+    pageIds.length > 0 && pageIds.every((id) => selected.has(id));
+
+  function toggleSelectAll() {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (allPageSelected) {
+        pageIds.forEach((id) => next.delete(id));
+      } else {
+        pageIds.forEach((id) => next.add(id));
+      }
+      return next;
+    });
+  }
+
+  async function runBulk() {
+    if (!bulkAction) return;
+    const meta = BULK_META[bulkAction];
+    setBulkBusy(true);
+    try {
+      const result = await adminFetch<{
+        ok: true;
+        updated: number;
+        skipped: Array<{ code: string; reason: string }>;
+      }>("/api/admin/tickets/bulk-actions", {
+        method: "POST",
+        body: JSON.stringify({ action: bulkAction, ids: [...selected] }),
+      });
+      const skippedText =
+        result.skipped.length > 0
+          ? ` Bỏ qua ${result.skipped.length} vé: ${result.skipped
+              .slice(0, 3)
+              .map((row) => `${row.code} (${row.reason})`)
+              .join(", ")}${result.skipped.length > 3 ? "…" : ""}`
+          : "";
+      setNotice({
+        message: `${meta.done} ${result.updated} vé.${skippedText}`,
+        tone: result.updated > 0 ? "success" : "error",
+      });
+      setBulkAction(null);
+      setSelected(new Set());
+      refresh();
+    } catch (error) {
+      setNotice({
+        message: errorMessage(error, "Không thực hiện được thao tác hàng loạt."),
+        tone: "error",
+      });
+    } finally {
+      setBulkBusy(false);
+    }
   }
 
   async function toggleCheckIn(ticket: Ticket) {
@@ -328,6 +408,53 @@ export function TicketsAdmin() {
           </div>
         </div>
 
+        {selected.size > 0 && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-terracotta/20 bg-terracotta/[0.06] px-4 py-2.5 sm:px-5">
+            <span className="mr-1 text-xs font-bold text-coffee">
+              Đã chọn {selected.size} vé
+            </span>
+            <Button
+              size="sm"
+              onClick={() => setBulkAction("check_in")}
+              disabled={bulkBusy}
+            >
+              <CheckCircle2 className="size-3.5" />
+              Check-in
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => setBulkAction("undo_check_in")}
+              disabled={bulkBusy}
+            >
+              <Circle className="size-3.5" />
+              Bỏ check-in
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => setBulkAction("reset")}
+              disabled={bulkBusy}
+            >
+              <RotateCcw className="size-3.5" />
+              Hoàn tác
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => setBulkAction("delete")}
+              disabled={bulkBusy}
+            >
+              <Trash2 className="size-3.5" />
+              Xoá
+            </Button>
+            <button
+              type="button"
+              onClick={() => setSelected(new Set())}
+              className="ml-auto rounded-full px-2.5 py-1 text-[11px] font-semibold text-muted transition hover:bg-cream hover:text-ink"
+            >
+              Bỏ chọn
+            </button>
+          </div>
+        )}
+
         {loading && !list ? (
           <div className="flex items-center justify-center gap-2 py-20 text-sm text-muted">
             <Loader2 className="size-4 animate-spin" />
@@ -357,6 +484,15 @@ export function TicketsAdmin() {
               <table className="w-full min-w-[860px] text-left text-sm">
                 <thead className="border-b border-line/60 bg-cream/50 text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
                   <tr>
+                    <th className="w-10 px-3 py-2.5">
+                      <input
+                        type="checkbox"
+                        checked={allPageSelected}
+                        onChange={toggleSelectAll}
+                        aria-label="Chọn tất cả vé trên trang"
+                        className="size-4 cursor-pointer rounded border-line accent-terracotta"
+                      />
+                    </th>
                     <th className="px-5 py-2.5">Khách & mã vé</th>
                     <th className="px-4 py-2.5">Liên hệ / ghi chú</th>
                     <th className="px-4 py-2.5">Email</th>
@@ -368,6 +504,15 @@ export function TicketsAdmin() {
                 <tbody className={cn("divide-y divide-line/60", loading && "opacity-60")}>
                   {list?.items.map((ticket) => (
                     <tr key={ticket.id} className="transition hover:bg-cream/30">
+                      <td className="px-3 py-3.5 align-top">
+                        <input
+                          type="checkbox"
+                          checked={selected.has(ticket.id)}
+                          onChange={() => toggleSelect(ticket.id)}
+                          aria-label={`Chọn vé ${ticket.code}`}
+                          className="mt-1 size-4 cursor-pointer rounded border-line accent-terracotta"
+                        />
+                      </td>
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-2.5">
                           <span
@@ -448,6 +593,13 @@ export function TicketsAdmin() {
               {list?.items.map((ticket) => (
                 <div key={ticket.id} className="px-4 py-4 sm:px-5">
                   <div className="flex items-start gap-3">
+                    <input
+                      type="checkbox"
+                      checked={selected.has(ticket.id)}
+                      onChange={() => toggleSelect(ticket.id)}
+                      aria-label={`Chọn vé ${ticket.code}`}
+                      className="mt-2.5 size-4 shrink-0 cursor-pointer rounded border-line accent-terracotta"
+                    />
                     <span
                       className={cn(
                         "mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl",
@@ -579,6 +731,53 @@ export function TicketsAdmin() {
           Thông tin vé sẽ bị xoá vĩnh viễn. Đơn nước đã ghi nhận trước đó vẫn giữ
           lại trong lịch sử.
         </p>
+      </ConfirmModal>
+
+      <ConfirmModal
+        open={Boolean(bulkAction)}
+        title={bulkAction ? BULK_META[bulkAction].label : "Thao tác hàng loạt"}
+        description={
+          bulkAction ? `${selected.size} vé đang được chọn` : undefined
+        }
+        tone={bulkAction ? BULK_META[bulkAction].tone : "warning"}
+        confirmLabel="Thực hiện"
+        busy={bulkBusy}
+        onConfirm={() => void runBulk()}
+        onClose={() => {
+          if (!bulkBusy) setBulkAction(null);
+        }}
+      >
+        <div className="space-y-3 text-sm leading-relaxed text-muted">
+          {bulkAction === "check_in" && (
+            <p>
+              Các vé chưa check-in sẽ được xác nhận. Vé đã check-in trước đó được
+              bỏ qua.
+            </p>
+          )}
+          {bulkAction === "undo_check_in" && (
+            <p>
+              Các vé sẽ trở về trạng thái chưa check-in. Vé đã đặt nước được bỏ
+              qua để không làm mất đơn.
+            </p>
+          )}
+          {bulkAction === "delete" && (
+            <p>
+              Thông tin vé sẽ bị xoá vĩnh viễn. Vé đã đặt nước được bỏ qua để
+              tránh đơn bị mồ côi.
+            </p>
+          )}
+          {bulkAction === "reset" && (
+            <p>
+              Món của các vé đã đặt nước sẽ được gỡ khỏi đơn hiện tại. Đơn chỉ
+              còn món này sẽ bị xoá; vé chưa đặt nước được bỏ qua.
+            </p>
+          )}
+          <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+            Vé không hợp lệ với thao tác này sẽ được bỏ qua và báo lại sau khi
+            chạy.
+          </div>
+        </div>
       </ConfirmModal>
 
       <Toast message={notice?.message ?? null} tone={notice?.tone} onClose={() => setNotice(null)} />

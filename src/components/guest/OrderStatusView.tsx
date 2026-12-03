@@ -136,7 +136,7 @@ export function OrderStatusView({ token }: { token: string }) {
               Theo dõi đơn nước
             </p>
             <h1 className="mt-1.5 font-display text-4xl font-semibold leading-tight text-ink sm:text-5xl">
-              Đơn #{formatOrderNo(order.orderNo)}
+              Đơn {formatOrderNo(order.orderNo)}
             </h1>
             <p className="mt-2 text-sm text-muted">
               {order.guestName} · {order.seat} · {formatDateTime(order.createdAt)}
@@ -235,7 +235,12 @@ export function OrderStatusView({ token }: { token: string }) {
                       className="size-14 shrink-0 rounded-xl"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold text-ink">{item.itemName}</p>
+                      <p className="truncate text-sm font-bold text-ink">
+                        {item.itemName}
+                        {item.note ? (
+                          <span className="font-normal text-muted"> ({item.note})</span>
+                        ) : null}
+                      </p>
                       <p className="mt-0.5 font-mono text-[10px] text-muted">
                         Vé {item.ticketCode}
                       </p>

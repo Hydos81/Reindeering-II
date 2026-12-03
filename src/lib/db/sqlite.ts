@@ -42,6 +42,7 @@ type OrderRow = {
 type ItemRow = {
   id: string; order_id: string; ticket_id: string; ticket_code: string;
   menu_item_id: string | null; item_name: string; item_image_url: string | null; quantity: number;
+  note: string | null;
 };
 
 let connection: DatabaseSync | null = null;
@@ -82,7 +83,7 @@ function db() {
       id TEXT PRIMARY KEY, order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
       ticket_id TEXT NOT NULL UNIQUE, ticket_code TEXT NOT NULL, menu_item_id TEXT,
       item_name TEXT NOT NULL, item_image_url TEXT, quantity INTEGER NOT NULL DEFAULT 1,
-      created_at TEXT NOT NULL);
+      note TEXT, created_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS push_subscriptions (
       id TEXT PRIMARY KEY, endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL,
@@ -116,6 +117,9 @@ function migrate(database: DatabaseSync) {
   const orderColumns = columnNames(database, "orders");
   if (!orderColumns.has("order_no")) database.exec("ALTER TABLE orders ADD COLUMN order_no INTEGER");
   if (orderColumns.has("zalo_message_id")) database.exec("ALTER TABLE orders DROP COLUMN zalo_message_id");
+
+  const itemColumns = columnNames(database, "order_items");
+  if (!itemColumns.has("note")) database.exec("ALTER TABLE order_items ADD COLUMN note TEXT");
 
   const legacyTickets = database
     .prepare("SELECT id FROM tickets WHERE ticket_no IS NULL ORDER BY created_at ASC, id ASC")
@@ -205,7 +209,7 @@ function orderItems(orderId: string) {
     (row) => ({
       id: row.id, orderId: row.order_id, ticketId: row.ticket_id, ticketCode: row.ticket_code,
       menuItemId: row.menu_item_id, itemName: row.item_name,
-      itemImageUrl: row.item_image_url, quantity: row.quantity,
+      itemImageUrl: row.item_image_url, quantity: row.quantity, note: row.note,
     }),
   );
 }
@@ -522,13 +526,16 @@ export const sqliteRepo: Repo = {
         };
       }
 
-      const itemByCode = new Map<string, string>();
+      const itemByCode = new Map<string, { menuItemId: string; note: string | null }>();
       for (const item of input.items) {
         const code = normalizeCode(item.code);
         if (itemByCode.has(code)) {
           return { ok: false as const, error: "INVALID_ITEMS" as const, message: "Mỗi mã vé chỉ được chọn một món." };
         }
-        itemByCode.set(code, item.menuItemId);
+        itemByCode.set(code, {
+          menuItemId: item.menuItemId,
+          note: item.note?.trim() || null,
+        });
       }
       if (itemByCode.size !== tickets.length || tickets.some((ticket) => !itemByCode.has(ticket.code))) {
         return {
@@ -538,15 +545,15 @@ export const sqliteRepo: Repo = {
       }
 
       const selected = new Map<string, MenuRow>();
-      for (const menuItemId of itemByCode.values()) {
-        const row = one<MenuRow>("SELECT * FROM menu_items WHERE id = ? AND is_available = 1", menuItemId);
+      for (const entry of itemByCode.values()) {
+        const row = one<MenuRow>("SELECT * FROM menu_items WHERE id = ? AND is_available = 1", entry.menuItemId);
         if (!row) {
           return {
             ok: false as const, error: "ITEM_UNAVAILABLE" as const,
             message: "Có món vừa được cập nhật hoặc tạm hết. Vui lòng chọn món khác.",
           };
         }
-        selected.set(menuItemId, row);
+        selected.set(entry.menuItemId, row);
       }
 
       const orderId = newId();
@@ -560,13 +567,15 @@ export const sqliteRepo: Repo = {
       );
 
       for (const ticket of tickets) {
-        const menuRow = selected.get(itemByCode.get(ticket.code)!)!;
+        const entry = itemByCode.get(ticket.code)!;
+        const menuRow = selected.get(entry.menuItemId)!;
         run(
           `INSERT INTO order_items
             (id, order_id, ticket_id, ticket_code, menu_item_id, item_name, item_image_url,
-             quantity, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
-          newId(), orderId, ticket.id, ticket.code, menuRow.id, menuRow.name, menuRow.image_url, now,
+             quantity, note, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+          newId(), orderId, ticket.id, ticket.code, menuRow.id, menuRow.name, menuRow.image_url,
+          entry.note, now,
         );
         const updated = run(
           `UPDATE tickets SET ordered_at = ?, order_id = ?, reserved_at = NULL,

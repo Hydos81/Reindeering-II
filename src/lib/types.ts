@@ -51,6 +51,7 @@ export type OrderItem = {
   itemName: string;
   itemImageUrl: string | null;
   quantity: number;
+  note: string | null;
 };
 
 export type Order = {
@@ -127,7 +128,7 @@ export type PlaceOrderInput = {
   guestName: string;
   seat: string;
   reservationToken: string;
-  items: Array<{ code: string; menuItemId: string }>;
+  items: Array<{ code: string; menuItemId: string; note?: string | null }>;
   ttlMinutes?: number;
 };
 

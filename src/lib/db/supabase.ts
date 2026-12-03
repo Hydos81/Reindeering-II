@@ -41,6 +41,7 @@ type OrderRow = {
 type ItemRow = {
   id: string; order_id: string; ticket_id: string; ticket_code: string;
   menu_item_id: string | null; item_name: string; item_image_url: string | null; quantity: number;
+  note: string | null;
 };
 
 let client: SupabaseClient | null = null;
@@ -72,7 +73,7 @@ const toMenuItem = (row: MenuRow): MenuItem => ({
 const toOrderItem = (row: ItemRow): OrderItem => ({
   id: row.id, orderId: row.order_id, ticketId: row.ticket_id, ticketCode: row.ticket_code,
   menuItemId: row.menu_item_id, itemName: row.item_name,
-  itemImageUrl: row.item_image_url, quantity: row.quantity,
+  itemImageUrl: row.item_image_url, quantity: row.quantity, note: row.note,
 });
 const toOrder = (row: OrderRow, items: ItemRow[]): Order => ({
   id: row.id, orderNo: row.order_no, guestName: row.guest_name, seat: row.seat,
@@ -362,7 +363,11 @@ export const supabaseRepo: Repo = {
       p_guest_name: input.guestName,
       p_seat: input.seat,
       p_token: input.reservationToken,
-      p_items: input.items.map((item) => ({ code: normalizeCode(item.code), menuItemId: item.menuItemId })),
+      p_items: input.items.map((item) => ({
+        code: normalizeCode(item.code),
+        menuItemId: item.menuItemId,
+        note: item.note?.trim() || null,
+      })),
       p_guest_token: newToken(24),
       p_order_id: orderId,
       p_ttl_minutes: input.ttlMinutes ?? 15,

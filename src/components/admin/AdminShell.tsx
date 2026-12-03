@@ -12,7 +12,6 @@ import {
   Loader2,
   LogOut,
   Menu,
-  QrCode,
   Ticket,
   X,
 } from "lucide-react";
@@ -46,12 +45,6 @@ const NAV = [
     label: "Đơn nước",
     description: "Theo dõi pha chế",
     icon: ClipboardList,
-  },
-  {
-    href: "/admin/qr",
-    label: "Mã QR",
-    description: "Tạo và in mã vé",
-    icon: QrCode,
   },
   {
     href: "/admin/connect",
