@@ -82,11 +82,12 @@ Mã QR của từng vé mở liên kết dạng `/?code=MA-VE` và tự điền 
 
 1. Tạo project tại [supabase.com](https://supabase.com).
 2. Mở **SQL Editor**, dán và chạy toàn bộ `supabase/schema.sql`. File này tạo bảng, index, RLS, bucket `menu-images` và các hàm RPC nguyên tử.
-3. Thêm vào môi trường:
+3. Với project đã tạo trước bản có ghi chú món, chạy thêm `supabase/migrations/20261203090000_order_item_note.sql` để thêm cột `order_items.note` và cập nhật RPC `place_order`.
+4. Thêm vào môi trường:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `SUPABASE_SERVICE_ROLE_KEY`
    - `SUPABASE_STORAGE_BUCKET=menu-images` (nếu dùng tên khác, sửa cả bucket trong SQL)
-4. Khởi động lại ứng dụng. Khi có đủ URL và service role key, ứng dụng tự chuyển từ SQLite sang Supabase.
+5. Khởi động lại ứng dụng. Khi có đủ URL và service role key, ứng dụng tự chuyển từ SQLite sang Supabase.
 
 Toàn bộ truy cập dữ liệu diễn ra ở server bằng service role key. RLS được bật và không tạo policy công khai. Không bao giờ để lộ service role key ra client.
 
