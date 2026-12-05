@@ -2,6 +2,7 @@ import "server-only";
 import { sendNotification, setVapidDetails } from "web-push";
 import { repo } from "./db";
 import { formatOrderNo } from "./format";
+import { staffOrderUrl } from "./staff-link";
 import type { Order } from "./types";
 
 let vapidReady = false;
@@ -116,7 +117,7 @@ export async function sendNewOrderPush(order: Order, baseUrl: string) {
   const result = await sendPush({
     title: `Đơn nước mới ${formatOrderNo(order.orderNo)}`,
     body: `${order.guestName} · ${order.seat} · ${drinkCount} món`,
-    url: `${baseUrl}/admin/orders`,
+    url: staffOrderUrl(baseUrl, order.id),
     tag: `order-${order.id}`,
   });
   console.info(

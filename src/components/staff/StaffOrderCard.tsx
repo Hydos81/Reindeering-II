@@ -251,10 +251,12 @@ export function StaffOrderCard({
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-bold leading-tight text-ink">
                           {item.itemName}
-                          {item.note ? (
-                            <span className="font-normal text-muted"> ({item.note})</span>
-                          ) : null}
                         </p>
+                        {item.note ? (
+                          <p className="mt-0.5 text-[11px] font-normal leading-snug text-muted/70">
+                            Ghi chú: {item.note}
+                          </p>
+                        ) : null}
                         <p className="mt-0.5 font-mono text-[10px] text-muted">
                           Vé {item.ticketCode}
                         </p>

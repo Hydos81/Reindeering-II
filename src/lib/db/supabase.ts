@@ -1,8 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { normalizeCode } from "../format";
+import { formatTicketNo, normalizeCode } from "../format";
 import { newId, newToken, nowIso } from "../ids";
 import type {
-  BulkTicketResult,
   Category,
   InvalidTicketReason,
   MenuItem,
@@ -14,8 +13,6 @@ import type {
   ReserveResult,
   Stats,
   Ticket,
-  TicketCreateInput,
-  TicketImportRow,
   TicketListParams,
   TicketListResult,
 } from "../types";
@@ -84,13 +81,6 @@ const toOrder = (row: OrderRow, items: ItemRow[]): Order => ({
 
 function fail(message: string): never {
   throw new Error(message);
-}
-function ticketError(message: string) {
-  return new Error(
-    message.includes("duplicate key") || message.includes("tickets_code_key")
-      ? "TICKET_EXISTS"
-      : message,
-  );
 }
 
 // PostgREST caps a single select at 1000 rows — page through everything.
@@ -171,54 +161,38 @@ export const supabaseRepo: Repo = {
     return ticketsByCodes([...new Set(codes.map(normalizeCode))]);
   },
 
-  async createTickets(input: TicketCreateInput) {
-    const { data, error } = await supabaseAdmin().rpc("create_tickets", {
-      p_guest_name: input.guestName,
-      p_phone: input.phone ?? null,
-      p_email: input.email ?? null,
-      p_note: input.note ?? null,
-      p_quantity: input.quantity ?? 1,
-    });
-    if (error) fail(error.message);
-    return ((data || []) as TicketRow[]).map(toTicket);
-  },
+  async generateTickets(quantity) {
+    const qty = Math.min(1000, Math.max(1, Math.trunc(quantity || 1)));
+    const { count, error: countError } = await supabaseAdmin()
+      .from("tickets")
+      .select("*", { count: "exact", head: true })
+      .or("checked_in_at.not.is.null,ordered_at.not.is.null");
+    if (countError) fail(countError.message);
+    if ((count || 0) > 0) throw new Error("TICKETS_IN_USE");
 
-  async updateTicket(id, input) {
-    const { data, error } = await supabaseAdmin().from("tickets").update({
-      guest_name: input.guestName.trim(), phone: input.phone?.trim() || null,
-      email: input.email?.trim() || null, note: input.note?.trim() || null,
-      updated_at: nowIso(),
-    }).eq("id", id).select("*").maybeSingle();
-    if (error) throw ticketError(error.message);
-    return data ? toTicket(data as TicketRow) : null;
+    // Ticket codes always restart from RDR-001 for a fresh event run.
+    const { error: deleteError } = await supabaseAdmin()
+      .from("tickets")
+      .delete()
+      .not("id", "is", null);
+    if (deleteError) fail(deleteError.message);
+
+    const rows = Array.from({ length: qty }, (_, index) => ({
+      code: formatTicketNo(index + 1),
+      ticket_no: index + 1,
+      guest_name: "Khách",
+    }));
+    const { data, error } = await supabaseAdmin().from("tickets").insert(rows).select("*");
+    if (error) fail(error.message);
+    return ((data || []) as TicketRow[])
+      .map(toTicket)
+      .sort((a, b) => a.ticketNo - b.ticketNo);
   },
 
   async deleteTicket(id) {
     const { data, error } = await supabaseAdmin().from("tickets").delete().eq("id", id).select("id");
     if (error) fail(error.message);
     return (data || []).length > 0;
-  },
-
-  async importTicketGroups(rows: TicketImportRow[]): Promise<BulkTicketResult> {
-    const { data, error } = await supabaseAdmin().rpc("import_ticket_groups", {
-      p_rows: rows.map((row) => ({
-        sourceKey: row.sourceKey?.trim() || null,
-        guestName: row.guestName?.trim() || "",
-        phone: row.phone?.trim() || null,
-        email: row.email?.trim() || null,
-        note: row.note?.trim() || null,
-        quantity: row.quantity ?? 1,
-      })),
-    });
-    if (error) fail(error.message);
-    const result = (data || {}) as Partial<BulkTicketResult>;
-    return {
-      inserted: result.inserted || 0,
-      updated: result.updated || 0,
-      skipped: result.skipped || 0,
-      groups: result.groups || [],
-      errors: result.errors || [],
-    };
   },
 
   async setTicketCheckIn(id, checkedIn) {

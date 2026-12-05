@@ -4,16 +4,8 @@ import { repo } from "@/lib/db";
 
 type TicketUpdatePayload = {
   action?: unknown;
-  guestName?: unknown;
-  phone?: unknown;
-  email?: unknown;
-  note?: unknown;
   checkedIn?: unknown;
 };
-
-function trimmed(value: unknown) {
-  return typeof value === "string" ? value.trim() : "";
-}
 
 export async function PATCH(
   request: Request,
@@ -47,23 +39,7 @@ export async function PATCH(
       return NextResponse.json({ ok: true, ...result });
     }
 
-    const guestName = trimmed(payload.guestName);
-    const email = trimmed(payload.email);
-    if (!guestName) return badRequest("Vui lòng nhập tên khách.");
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return badRequest("Email không hợp lệ.");
-    }
-
-    const ticket = await repo.updateTicket(id, {
-      guestName,
-      phone: trimmed(payload.phone) || null,
-      email: email || null,
-      note: trimmed(payload.note) || null,
-    });
-    if (!ticket) {
-      return NextResponse.json({ error: "Không tìm thấy vé." }, { status: 404 });
-    }
-    return NextResponse.json({ ok: true, ticket });
+    return badRequest("Thao tác không hợp lệ.");
   } catch (error) {
     return apiError(error);
   }

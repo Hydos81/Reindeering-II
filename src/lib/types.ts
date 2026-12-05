@@ -68,29 +68,6 @@ export type Order = {
   items: OrderItem[];
 };
 
-export type TicketDetails = {
-  guestName: string;
-  phone?: string | null;
-  email?: string | null;
-  note?: string | null;
-};
-
-export type TicketCreateInput = TicketDetails & { quantity?: number };
-
-export type TicketImportRow = {
-  sourceKey?: string | null;
-  guestName: string;
-  phone?: string | null;
-  email?: string | null;
-  quantity?: number;
-  note?: string | null;
-};
-
-export type TicketImportGroup = {
-  sourceKey: string | null;
-  codes: string[];
-};
-
 export type TicketListFilter =
   | "all"
   | "checked_in"
@@ -151,14 +128,6 @@ export type Stats = {
   pendingOrders: number;
   doneOrders: number;
   deliveredOrders: number;
-};
-
-export type BulkTicketResult = {
-  inserted: number;
-  updated: number;
-  skipped: number;
-  groups: TicketImportGroup[];
-  errors: string[];
 };
 
 export type PushSubscriptionRecord = {

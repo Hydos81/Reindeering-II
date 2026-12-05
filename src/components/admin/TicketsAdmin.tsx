@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   BadgeCheck,
   CheckCircle2,
@@ -9,11 +9,7 @@ import {
   Circle,
   Clock3,
   Coffee,
-  Download,
-  FileSpreadsheet,
-  Info,
   Loader2,
-  Pencil,
   Plus,
   RefreshCw,
   RotateCcw,
@@ -21,7 +17,6 @@ import {
   Ticket as TicketIcon,
   Trash2,
   TriangleAlert,
-  Upload,
   X,
 } from "lucide-react";
 import { Modal } from "@/components/Modal";
@@ -34,18 +29,11 @@ import {
   SectionTitle,
   StatCard,
   fieldClass,
-  textareaClass,
 } from "@/components/admin/AdminUi";
 import { adminFetch, errorMessage } from "@/lib/admin-client";
 import type { OverviewData } from "@/lib/admin-types";
-import { ApiClientError } from "@/lib/client";
-import { cn, formatDateTime, formatTime } from "@/lib/format";
-import { SAMPLE_SHEET, parseTicketSheet } from "@/lib/parser";
-import type {
-  BulkTicketResult,
-  Ticket,
-  TicketListFilter,
-} from "@/lib/types";
+import { cn, formatDateTime, formatTicketNo, formatTime } from "@/lib/format";
+import type { Ticket, TicketListFilter } from "@/lib/types";
 
 type TicketListResponse = {
   ok: true;
@@ -54,10 +42,6 @@ type TicketListResponse = {
   page: number;
   pageSize: number;
 };
-
-type BulkResponse = BulkTicketResult & { ok: true; errors?: string[] };
-
-type EditorState = { mode: "create" } | { mode: "edit"; ticket: Ticket } | null;
 
 type Notice = { message: string; tone: "success" | "error" | "info" };
 
@@ -94,8 +78,7 @@ export function TicketsAdmin() {
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState<string | null>(null);
-  const [editor, setEditor] = useState<EditorState>(null);
-  const [importOpen, setImportOpen] = useState(false);
+  const [generateOpen, setGenerateOpen] = useState(false);
   const [resetTarget, setResetTarget] = useState<Ticket | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Ticket | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -311,22 +294,18 @@ export function TicketsAdmin() {
   return (
     <div>
       <SectionTitle
-        eyebrow="Vận hành · Khách & vé"
+        eyebrow="Vận hành · Vé & check-in"
         title="Check-in & danh sách vé"
-        description="Nhập danh sách khách, xác nhận check-in tại cửa và theo dõi vé đã đặt nước."
+        description="Tạo danh sách mã vé cho đêm nhạc, xác nhận check-in tại cửa và theo dõi vé đã đặt nước."
         actions={
           <>
             <Button onClick={refresh} loading={loading}>
               <RefreshCw className="size-4" />
               <span className="hidden sm:inline">Tải lại</span>
             </Button>
-            <Button onClick={() => setImportOpen(true)}>
-              <Upload className="size-4" />
-              Nhập danh sách
-            </Button>
-            <Button variant="primary" onClick={() => setEditor({ mode: "create" })}>
+            <Button variant="primary" onClick={() => setGenerateOpen(true)}>
               <Plus className="size-4" />
-              Thêm vé
+              Tạo vé
             </Button>
           </>
         }
@@ -336,7 +315,7 @@ export function TicketsAdmin() {
         <StatCard
           label="Tổng số vé"
           value={stats?.totalTickets ?? "—"}
-          hint="Mã vé đã nhập"
+          hint="Mã vé đã tạo"
           icon={TicketIcon}
           tone="coffee"
         />
@@ -372,7 +351,7 @@ export function TicketsAdmin() {
             <input
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Tìm mã vé, tên khách, số điện thoại…"
+              placeholder="Tìm mã vé…"
               className="h-11 w-full rounded-xl border border-line bg-cream/40 pl-10 pr-10 text-sm outline-none transition placeholder:text-muted/50 focus:border-terracotta focus:bg-paper focus:ring-4 focus:ring-terracotta/10"
             />
             {searchInput && (
@@ -468,12 +447,12 @@ export function TicketsAdmin() {
               description={
                 search
                   ? "Thử từ khoá khác hoặc đổi bộ lọc."
-                  : "Nhập danh sách từ Google Sheets hoặc thêm từng vé để bắt đầu."
+                  : "Tạo danh sách mã vé theo số lượng để bắt đầu."
               }
               action={
-                <Button variant="primary" onClick={() => setImportOpen(true)}>
-                  <FileSpreadsheet className="size-4" />
-                  Nhập danh sách vé
+                <Button variant="primary" onClick={() => setGenerateOpen(true)}>
+                  <Plus className="size-4" />
+                  Tạo vé
                 </Button>
               }
             />
@@ -481,7 +460,7 @@ export function TicketsAdmin() {
         ) : (
           <>
             <div className="hidden overflow-x-auto lg:block">
-              <table className="w-full min-w-[860px] text-left text-sm">
+              <table className="w-full min-w-[720px] text-left text-sm">
                 <thead className="border-b border-line/60 bg-cream/50 text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
                   <tr>
                     <th className="w-10 px-3 py-2.5">
@@ -493,9 +472,7 @@ export function TicketsAdmin() {
                         className="size-4 cursor-pointer rounded border-line accent-terracotta"
                       />
                     </th>
-                    <th className="px-5 py-2.5">Khách & mã vé</th>
-                    <th className="px-4 py-2.5">Liên hệ / ghi chú</th>
-                    <th className="px-4 py-2.5">Email</th>
+                    <th className="px-5 py-2.5">Mã vé</th>
                     <th className="px-4 py-2.5">Check-in</th>
                     <th className="px-4 py-2.5">Nước</th>
                     <th className="px-5 py-2.5 text-right">Thao tác</th>
@@ -533,8 +510,8 @@ export function TicketsAdmin() {
                           </span>
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <p className="truncate font-bold text-ink">
-                                {ticket.guestName}
+                              <p className="truncate font-mono text-sm font-bold tracking-wide text-terracotta">
+                                {ticket.code}
                               </p>
                               {ticket.orderedAt && (
                                 <span className="rounded-full bg-sage-soft px-2 py-0.5 text-[9px] font-bold uppercase text-sage">
@@ -542,27 +519,11 @@ export function TicketsAdmin() {
                                 </span>
                               )}
                             </div>
-                            <p className="mt-0.5 font-mono text-[11px] font-bold tracking-wide text-terracotta">
-                              {ticket.code}
-                            </p>
                             <p className="mt-1 text-[10px] text-muted">
                               {formatDateTime(ticket.createdAt)}
                             </p>
                           </div>
                         </div>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <p className="text-xs font-semibold text-coffee">
-                          {ticket.phone || "Chưa có SĐT"}
-                        </p>
-                        <p className="mt-0.5 line-clamp-2 text-[11px] text-muted">
-                          {ticket.note || "Không có ghi chú"}
-                        </p>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <p className="text-xs font-semibold text-coffee">
-                          {ticket.email || "Chưa có email"}
-                        </p>
                       </td>
                       <td className="px-4 py-3.5">
                         <CheckInButton
@@ -579,7 +540,6 @@ export function TicketsAdmin() {
                           ticket={ticket}
                           working={working}
                           onReset={() => setResetTarget(ticket)}
-                          onEdit={() => setEditor({ mode: "edit", ticket })}
                           onDelete={() => setDeleteTarget(ticket)}
                         />
                       </td>
@@ -611,23 +571,17 @@ export function TicketsAdmin() {
                       <TicketIcon className="size-4" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold text-ink">
-                        {ticket.guestName}
-                      </p>
-                      <p className="font-mono text-[11px] font-bold text-terracotta">
+                      <p className="font-mono text-sm font-bold text-terracotta">
                         {ticket.code}
                       </p>
                       <p className="mt-1 text-[10px] text-muted">
-                        {ticket.phone || "Chưa có SĐT"}
-                        {ticket.email ? ` · ${ticket.email}` : ""}
-                        {ticket.note ? ` · ${ticket.note}` : ""}
+                        {formatDateTime(ticket.createdAt)}
                       </p>
                     </div>
                     <RowActions
                       ticket={ticket}
                       working={working}
                       onReset={() => setResetTarget(ticket)}
-                      onEdit={() => setEditor({ mode: "edit", ticket })}
                       onDelete={() => setDeleteTarget(ticket)}
                     />
                   </div>
@@ -673,28 +627,21 @@ export function TicketsAdmin() {
         </div>
       </Card>
 
-      <TicketDialog
-        key={editor ? `${editor.mode}:${editor.mode === "edit" ? editor.ticket.id : "new"}` : "ticket-closed"}
-        state={editor}
-        onClose={() => setEditor(null)}
-        onSaved={(message) => {
-          setEditor(null);
+      <GenerateDialog
+        key={generateOpen ? "generate-open" : "generate-closed"}
+        open={generateOpen}
+        onClose={() => setGenerateOpen(false)}
+        onGenerated={(message) => {
+          setGenerateOpen(false);
           setNotice({ message, tone: "success" });
           refresh();
         }}
       />
 
-      <ImportDialog
-        key={importOpen ? "import-open" : "import-closed"}
-        open={importOpen}
-        onClose={() => setImportOpen(false)}
-        onImported={() => refresh()}
-      />
-
       <ConfirmModal
         open={Boolean(resetTarget)}
         title="Hoàn tác đặt nước?"
-        description={resetTarget ? `${resetTarget.guestName} · ${resetTarget.code}` : undefined}
+        description={resetTarget ? resetTarget.code : undefined}
         tone="warning"
         confirmLabel="Hoàn tác"
         busy={working !== null}
@@ -718,7 +665,7 @@ export function TicketsAdmin() {
       <ConfirmModal
         open={Boolean(deleteTarget)}
         title="Xoá vé này?"
-        description={deleteTarget ? `${deleteTarget.guestName} · ${deleteTarget.code}` : undefined}
+        description={deleteTarget ? deleteTarget.code : undefined}
         tone="danger"
         confirmLabel="Xoá vé"
         busy={working !== null}
@@ -728,8 +675,8 @@ export function TicketsAdmin() {
         }}
       >
         <p className="text-sm leading-relaxed text-muted">
-          Thông tin vé sẽ bị xoá vĩnh viễn. Đơn nước đã ghi nhận trước đó vẫn giữ
-          lại trong lịch sử.
+          Vé sẽ bị xoá vĩnh viễn khỏi danh sách. Đơn nước đã ghi nhận trước đó
+          vẫn giữ lại trong lịch sử.
         </p>
       </ConfirmModal>
 
@@ -762,8 +709,8 @@ export function TicketsAdmin() {
           )}
           {bulkAction === "delete" && (
             <p>
-              Thông tin vé sẽ bị xoá vĩnh viễn. Vé đã đặt nước được bỏ qua để
-              tránh đơn bị mồ côi.
+              Vé sẽ bị xoá vĩnh viễn. Vé đã đặt nước được bỏ qua để tránh đơn bị
+              mồ côi.
             </p>
           )}
           {bulkAction === "reset" && (
@@ -848,22 +795,17 @@ function RowActions({
   ticket,
   working,
   onReset,
-  onEdit,
   onDelete,
 }: {
   ticket: Ticket;
   working: string | null;
   onReset: () => void;
-  onEdit: () => void;
   onDelete: () => void;
 }) {
   const iconButton =
     "grid size-8 place-items-center rounded-lg border border-line bg-paper text-muted transition hover:border-coffee/20 hover:text-coffee disabled:opacity-50";
   return (
     <div className="flex items-center justify-end gap-1.5">
-      <button type="button" onClick={onEdit} disabled={working !== null} className={iconButton} title="Sửa thông tin vé">
-        <Pencil className="size-3.5" />
-      </button>
       {ticket.orderedAt && (
         <button
           type="button"
@@ -942,243 +884,45 @@ function ConfirmModal({
   );
 }
 
-function TicketDialog({
-  state,
-  onClose,
-  onSaved,
-}: {
-  state: EditorState;
-  onClose: () => void;
-  onSaved: (message: string) => void;
-}) {
-  const ticket = state?.mode === "edit" ? state.ticket : null;
-  const [quantity, setQuantity] = useState("1");
-  const [guestName, setGuestName] = useState(ticket?.guestName ?? "");
-  const [phone, setPhone] = useState(ticket?.phone ?? "");
-  const [email, setEmail] = useState(ticket?.email ?? "");
-  const [note, setNote] = useState(ticket?.note ?? "");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSaving(true);
-    setError(null);
-    try {
-      if (ticket) {
-        await adminFetch(`/api/admin/tickets/${ticket.id}`, {
-          method: "PATCH",
-          body: JSON.stringify({ action: "update", guestName, phone, note }),
-        });
-        onSaved(`Đã cập nhật vé ${ticket.code}.`);
-      } else {
-        const result = await adminFetch<{
-          tickets?: { code: string }[];
-          sheetSync?: { status: "sent" | "skipped" | "error"; message?: string };
-        }>("/api/admin/tickets", {
-          method: "POST",
-          body: JSON.stringify({
-            guestName,
-            phone,
-            email,
-            note,
-            quantity: Math.max(1, Math.min(50, Number(quantity) || 1)),
-          }),
-        });
-        const codes = (result?.tickets ?? []).map((item) => item.code);
-        const created =
-          codes.length > 0
-            ? `Đã tạo ${codes.length} vé: ${codes.join(", ")}.`
-            : "Đã tạo vé mới.";
-        const sync = result?.sheetSync;
-        const syncNote = !sync
-          ? ""
-          : sync.status === "sent"
-            ? " Email xác nhận đã gửi qua Google Sheets."
-            : sync.status === "skipped"
-              ? ` Chưa gửi email: ${sync.message ?? "thiếu cấu hình"}.`
-              : ` Chưa gửi được email: ${sync.message ?? "lỗi Apps Script"}.`;
-        onSaved(`${created}${syncNote}`);
-      }
-    } catch (saveError) {
-      setError(errorMessage(saveError, "Không lưu được thông tin vé."));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <Modal
-      open={state !== null}
-      onClose={() => {
-        if (!saving) onClose();
-      }}
-      title={ticket ? "Sửa thông tin vé" : "Thêm vé mới"}
-      description={
-        ticket
-          ? "Có thể chỉnh thông tin khách kể cả khi vé đã được dùng."
-          : "Hệ thống tự cấp mã RDR-XXX cho từng vé được tạo."
-      }
-      footer={
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button onClick={onClose} disabled={saving}>
-            Huỷ
-          </Button>
-          <Button
-            variant="primary"
-            type="submit"
-            form="ticket-editor-form"
-            disabled={saving || !guestName.trim()}
-          >
-            {saving && <Loader2 className="size-4 animate-spin" />}
-            {ticket ? "Lưu thay đổi" : "Thêm vé"}
-          </Button>
-        </div>
-      }
-    >
-      <form id="ticket-editor-form" onSubmit={(event) => void submit(event)} className="space-y-4">
-        {error && (
-          <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-800">
-            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-            {error}
-          </div>
-        )}
-        {ticket ? (
-          <Field label="Mã vé" htmlFor="ticket-editor-code" hint="Mã do hệ thống cấp, không chỉnh sửa.">
-            <input
-              id="ticket-editor-code"
-              value={ticket.code}
-              readOnly
-              className={cn(fieldClass, "font-mono font-bold tracking-wider opacity-70")}
-            />
-          </Field>
-        ) : (
-          <Field
-            label="Số lượng vé"
-            htmlFor="ticket-editor-quantity"
-            hint="Mỗi vé nhận một mã RDR-XXX riêng, tối đa 50 vé mỗi lần."
-          >
-            <input
-              id="ticket-editor-quantity"
-              type="number"
-              min={1}
-              max={50}
-              value={quantity}
-              onChange={(event) => setQuantity(event.target.value)}
-              className={fieldClass}
-              required
-            />
-          </Field>
-        )}
-        <Field label="Tên khách" htmlFor="ticket-editor-name">
-          <input
-            id="ticket-editor-name"
-            value={guestName}
-            onChange={(event) => setGuestName(event.target.value)}
-            placeholder="Nguyễn Minh Anh"
-            maxLength={80}
-            className={fieldClass}
-            required
-          />
-        </Field>
-        {!ticket && (
-          <Field
-            label="Email khách (tùy chọn)"
-            htmlFor="ticket-editor-email"
-            hint="Có email thì vé được ghi vào Google Sheet và gửi xác nhận bán offline ngay."
-          >
-            <input
-              id="ticket-editor-email"
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="khach@example.com"
-              maxLength={120}
-              className={fieldClass}
-            />
-          </Field>
-        )}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Số điện thoại" htmlFor="ticket-editor-phone">
-            <input
-              id="ticket-editor-phone"
-              value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-              placeholder="0901 234 567"
-              maxLength={30}
-              className={fieldClass}
-            />
-          </Field>
-          <Field label="Ghi chú" htmlFor="ticket-editor-note">
-            <input
-              id="ticket-editor-note"
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-              placeholder="Khách mời, bàn VIP…"
-              maxLength={160}
-              className={fieldClass}
-            />
-          </Field>
-        </div>
-      </form>
-    </Modal>
-  );
-}
-
-function ImportDialog({
+function GenerateDialog({
   open,
   onClose,
-  onImported,
+  onGenerated,
 }: {
   open: boolean;
   onClose: () => void;
-  onImported: () => void;
+  onGenerated: (message: string) => void;
 }) {
-  const [text, setText] = useState("");
+  const [quantity, setQuantity] = useState("100");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<BulkResponse | null>(null);
 
-  const preview = useMemo(() => (text.trim() ? parseTicketSheet(text) : null), [text]);
+  const parsed = Math.trunc(Number(quantity) || 0);
+  const valid = parsed >= 1 && parsed <= 1000;
 
-  async function submit() {
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!valid) return;
     setSaving(true);
     setError(null);
     try {
-      const data = await adminFetch<BulkResponse>("/api/admin/tickets/bulk", {
-        method: "POST",
-        body: JSON.stringify({ text }),
-      });
-      setResult(data);
-      setText("");
-      onImported();
-    } catch (importError) {
-      const payload =
-        importError instanceof ApiClientError ? importError.payload : null;
-      const warnings =
-        payload && Array.isArray(payload.errors)
-          ? (payload.errors as string[]).slice(0, 5)
-          : [];
-      setError(
-        [errorMessage(importError, "Không nhập được danh sách vé."), ...warnings].join(
-          " · ",
-        ),
+      const result = await adminFetch<{ ok: true; count: number }>(
+        "/api/admin/tickets/generate",
+        {
+          method: "POST",
+          body: JSON.stringify({ quantity: parsed }),
+        },
       );
+      onGenerated(
+        result.count > 0
+          ? `Đã tạo ${result.count} vé: ${formatTicketNo(1)} → ${formatTicketNo(result.count)}.`
+          : "Đã tạo danh sách vé.",
+      );
+    } catch (saveError) {
+      setError(errorMessage(saveError, "Không tạo được danh sách vé."));
     } finally {
       setSaving(false);
     }
-  }
-
-  function downloadSample() {
-    const csv = SAMPLE_SHEET.replace(/\t/g, ",");
-    const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" }));
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "mau-danh-sach-ve.csv";
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
   }
 
   return (
@@ -1187,130 +931,66 @@ function ImportDialog({
       onClose={() => {
         if (!saving) onClose();
       }}
-      title="Nhập danh sách vé"
-      description="Dán trực tiếp từ Google Sheets hoặc dùng dữ liệu CSV / TSV."
-      size="lg"
+      title="Tạo danh sách vé"
+      description="Mã vé bắt đầu lại từ RDR-001, không nối tiếp danh sách cũ."
+      size="sm"
       footer={
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <Button onClick={downloadSample}>
-            <Download className="size-4" />
-            Tải tệp mẫu
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button onClick={onClose} disabled={saving}>
+            Huỷ
           </Button>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row">
-            <Button onClick={onClose} disabled={saving}>
-              {result ? "Đóng" : "Huỷ"}
-            </Button>
-            {!result && (
-              <Button
-                variant="primary"
-                onClick={() => void submit()}
-                disabled={saving || !text.trim() || !preview?.rows.length}
-              >
-                {saving ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Upload className="size-4" />
-                )}
-                Nhập {preview?.rows.length ?? ""} vé
-              </Button>
-            )}
-          </div>
+          <Button
+            variant="primary"
+            type="submit"
+            form="ticket-generate-form"
+            disabled={saving || !valid}
+          >
+            {saving && <Loader2 className="size-4 animate-spin" />}
+            Tạo vé
+          </Button>
         </div>
       }
     >
-      {result ? (
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
-          <p className="flex items-start gap-2 text-sm font-bold">
-            <CheckCircle2 className="mt-0.5 size-5 shrink-0" />
-            Đã nhập danh sách vé
-          </p>
-          <p className="mt-2 text-xs leading-relaxed">
-            Thêm mới <strong>{result.inserted}</strong> vé · Cập nhật{" "}
-            <strong>{result.updated}</strong> vé · Bỏ qua{" "}
-            <strong>{result.skipped}</strong> dòng.
-          </p>
-          {result.errors && result.errors.length > 0 && (
-            <ul className="mt-3 space-y-1 rounded-xl bg-paper/60 p-3 text-[11px]">
-              {result.errors.slice(0, 6).map((message, index) => (
-                <li key={index} className="list-inside list-disc">
-                  {message}
-                </li>
-              ))}
-            </ul>
+      <form id="ticket-generate-form" onSubmit={(event) => void submit(event)} className="space-y-4">
+        {error && (
+          <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-800">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+            {error}
+          </div>
+        )}
+        <Field
+          label="Số lượng vé"
+          htmlFor="ticket-generate-quantity"
+          hint="Từ 1 đến 1000 vé. Mỗi vé nhận một mã riêng theo thứ tự."
+        >
+          <input
+            id="ticket-generate-quantity"
+            type="number"
+            min={1}
+            max={1000}
+            value={quantity}
+            onChange={(event) => setQuantity(event.target.value)}
+            className={fieldClass}
+            required
+          />
+        </Field>
+        <div className="rounded-xl border border-line bg-cream/50 px-3 py-2.5 text-xs leading-relaxed text-coffee">
+          {valid ? (
+            <p>
+              Sẽ tạo <strong>{parsed}</strong> vé:{" "}
+              <span className="font-mono font-bold">{formatTicketNo(1)}</span> →{" "}
+              <span className="font-mono font-bold">{formatTicketNo(parsed)}</span>
+            </p>
+          ) : (
+            <p>Nhập số lượng từ 1 đến 1000 để xem trước danh sách mã vé.</p>
           )}
         </div>
-      ) : (
-        <div className="space-y-4">
-          <div className="flex items-start gap-2 rounded-2xl border border-line bg-cream/50 p-3.5 text-xs leading-relaxed text-coffee">
-            <Info className="mt-0.5 size-4 shrink-0 text-terracotta" />
-            <div>
-              <p className="font-bold">Cách dán từ Google Sheets</p>
-              <p className="mt-1 text-muted">
-                Chọn các cột <strong>Tên khách, SĐT, Email, Số lượng vé, Ghi chú</strong>,
-                sao chép rồi dán bên dưới. Dòng tiêu đề có thể có hoặc không. Hệ thống
-                tự cấp mã RDR-XXX cho từng vé; khách đã có sẽ được cập nhật thông tin
-                mà không mất check-in hay đơn nước.
-              </p>
-            </div>
-          </div>
-
-          {error && (
-            <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs leading-relaxed text-red-800">
-              <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-              {error}
-            </div>
-          )}
-
-          <div>
-            <div className="mb-1.5 flex items-center justify-between gap-3">
-              <label htmlFor="bulk-text" className="mb-0 text-[11px] font-bold uppercase tracking-[0.08em] text-coffee">
-                Dữ liệu dán vào
-              </label>
-              <button
-                type="button"
-                onClick={() => setText(SAMPLE_SHEET)}
-                className="text-[10px] font-bold text-terracotta hover:underline"
-              >
-                Dùng dữ liệu mẫu
-              </button>
-            </div>
-            <textarea
-              id="bulk-text"
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              placeholder={SAMPLE_SHEET}
-              rows={9}
-              spellCheck={false}
-              className={cn(textareaClass, "font-mono text-xs placeholder:font-sans")}
-            />
-          </div>
-
-          {preview && (
-            <div className="rounded-xl border border-line bg-cream/40 px-3 py-2.5 text-[11px] leading-relaxed text-muted">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="font-bold text-coffee">
-                  {preview.rows.length} dòng hợp lệ
-                </span>
-                {preview.errors.length > 0 && (
-                  <span className="text-amber-700">
-                    {preview.errors.length} cảnh báo
-                  </span>
-                )}
-              </div>
-              {preview.errors.length > 0 && (
-                <ul className="mt-1.5 space-y-0.5">
-                  {preview.errors.slice(0, 4).map((message, index) => (
-                    <li key={index}>• {message}</li>
-                  ))}
-                  {preview.errors.length > 4 && (
-                    <li>• …và {preview.errors.length - 4} cảnh báo khác</li>
-                  )}
-                </ul>
-              )}
-            </div>
-          )}
+        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-900">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+          Danh sách vé hiện tại sẽ được thay thế. Chỉ tạo lại được khi chưa có vé
+          nào được check-in hoặc đặt nước.
         </div>
-      )}
+      </form>
     </Modal>
   );
 }

@@ -4,7 +4,6 @@ import { DatabaseSync } from "node:sqlite";
 import { formatTicketNo, normalizeCode } from "../format";
 import { newId, newToken, nowIso } from "../ids";
 import type {
-  BulkTicketResult,
   Category,
   InvalidTicket,
   MenuItem,
@@ -15,8 +14,6 @@ import type {
   ReserveResult,
   Stats,
   Ticket,
-  TicketCreateInput,
-  TicketImportRow,
   TicketListParams,
   TicketListResult,
 } from "../types";
@@ -272,97 +269,34 @@ export const sqliteRepo: Repo = {
     return all<TicketRow>(`SELECT * FROM tickets WHERE code IN (${placeholders})`, ...normalized).map(toTicket);
   },
 
-  async createTickets(input: TicketCreateInput) {
+  async generateTickets(quantity) {
     return transaction(() => {
-      const quantity = Math.min(50, Math.max(1, Math.trunc(input.quantity || 1)));
+      const qty = Math.min(1000, Math.max(1, Math.trunc(quantity || 1)));
+      const inUse =
+        one<{ count: number }>(
+          "SELECT COUNT(*) AS count FROM tickets WHERE checked_in_at IS NOT NULL OR ordered_at IS NOT NULL",
+        )?.count || 0;
+      if (inUse > 0) throw new Error("TICKETS_IN_USE");
+
+      // Ticket codes always restart from RDR-001 for a fresh event run.
+      run("DELETE FROM tickets");
       const now = nowIso();
+      const insert = db().prepare(
+        `INSERT INTO tickets (id, code, ticket_no, guest_name, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+      );
       const ids: string[] = [];
-      let next =
-        one<{ value: number }>("SELECT COALESCE(MAX(ticket_no), 0) AS value FROM tickets")?.value || 0;
-      for (let index = 0; index < quantity; index += 1) {
-        next += 1;
+      for (let number = 1; number <= qty; number += 1) {
         const id = newId();
-        run(
-          `INSERT INTO tickets (id, code, ticket_no, guest_name, phone, email, note, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          id, formatTicketNo(next), next, input.guestName.trim(),
-          input.phone?.trim() || null, input.email?.trim() || null,
-          input.note?.trim() || null, now, now,
-        );
+        insert.run(id, formatTicketNo(number), number, "Khách", now, now);
         ids.push(id);
       }
       return ids.map((id) => toTicket(one<TicketRow>("SELECT * FROM tickets WHERE id = ?", id)!));
     });
   },
 
-  async updateTicket(id, input) {
-    const existing = one<TicketRow>("SELECT * FROM tickets WHERE id = ?", id);
-    if (!existing) return null;
-    run(
-      `UPDATE tickets SET guest_name = ?, phone = ?, email = ?, note = ?, updated_at = ? WHERE id = ?`,
-      input.guestName.trim(), input.phone?.trim() || null,
-      input.email?.trim() || null, input.note?.trim() || null, nowIso(), id,
-    );
-    return this.getTicketById(id);
-  },
-
   async deleteTicket(id) {
     return Number(run("DELETE FROM tickets WHERE id = ?", id).changes) > 0;
-  },
-
-  async importTicketGroups(rows: TicketImportRow[]): Promise<BulkTicketResult> {
-    return transaction(() => {
-      const groups: BulkTicketResult["groups"] = [];
-      const errors: string[] = [];
-      let inserted = 0;
-      let skipped = 0;
-      const now = nowIso();
-      const insert = db().prepare(
-        `INSERT INTO tickets
-           (id, code, ticket_no, guest_name, phone, email, note, source_key, group_index,
-            created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      );
-      let next =
-        one<{ value: number }>("SELECT COALESCE(MAX(ticket_no), 0) AS value FROM tickets")?.value || 0;
-
-      for (const [position, row] of rows.entries()) {
-        const guestName = row.guestName?.trim() || "";
-        if (!guestName) {
-          errors.push(`Dòng ${position + 1}: thiếu tên khách.`);
-          skipped += 1;
-          continue;
-        }
-        const quantity = Math.min(50, Math.max(1, Math.trunc(row.quantity || 1)));
-        const sourceKey = row.sourceKey?.trim() || null;
-
-        // Re-running an import must return the codes already handed out.
-        if (sourceKey) {
-          const existing = all<{ code: string }>(
-            `SELECT code FROM tickets WHERE source_key = ? ORDER BY group_index ASC`,
-            sourceKey,
-          );
-          if (existing.length > 0) {
-            groups.push({ sourceKey, codes: existing.map((ticket) => ticket.code) });
-            continue;
-          }
-        }
-
-        const codes: string[] = [];
-        for (let index = 0; index < quantity; index += 1) {
-          next += 1;
-          const code = formatTicketNo(next);
-          insert.run(
-            newId(), code, next, guestName, row.phone?.trim() || null,
-            row.email?.trim() || null, row.note?.trim() || null, sourceKey, index, now, now,
-          );
-          codes.push(code);
-          inserted += 1;
-        }
-        groups.push({ sourceKey, codes });
-      }
-      return { inserted, updated: 0, skipped, groups, errors };
-    });
   },
 
   async setTicketCheckIn(id, checkedIn) {

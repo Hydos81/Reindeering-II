@@ -1,24 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import {
   Check,
   CheckCircle2,
+  Clock3,
   Cloud,
   Copy,
   Database,
   Download,
   ExternalLink,
-  FileSpreadsheet,
   Image as ImageIcon,
-  Link2,
   Loader2,
   QrCode,
   Send,
   Settings2,
   Smartphone,
-  TriangleAlert,
   XCircle,
 } from "lucide-react";
 import { Toast } from "@/components/Toast";
@@ -27,7 +24,6 @@ import { adminFetch, errorMessage } from "@/lib/admin-client";
 import type { OverviewData } from "@/lib/admin-types";
 import { APP_URL } from "@/lib/config";
 import { pushPermission, pushSupport, subscribeToPush, unsubscribeFromPush } from "@/lib/push-client";
-import { cn } from "@/lib/format";
 
 type Notice = { message: string; tone: "success" | "error" | "info" };
 
@@ -121,9 +117,8 @@ export function ConnectAdmin() {
   const [subscribing, setSubscribing] = useState(false);
   const [testing, setTesting] = useState(false);
   const [unsubscribing, setUnsubscribing] = useState(false);
-  const [appUrl, setAppUrl] = useState("");
-  const [appUrlSaving, setAppUrlSaving] = useState(false);
-  const [appUrlTesting, setAppUrlTesting] = useState(false);
+  const [preEventMode, setPreEventMode] = useState(false);
+  const [preEventBusy, setPreEventBusy] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState("");
   const [qrUrl, setQrUrl] = useState(APP_URL);
 
@@ -168,8 +163,8 @@ export function ConnectAdmin() {
     let cancelled = false;
     void (async () => {
       try {
-        const data = await adminFetch<{ url?: string }>("/api/admin/sheets-app");
-        if (!cancelled) setAppUrl(data.url ?? "");
+        const data = await adminFetch<{ preEventMode?: boolean }>("/api/admin/settings");
+        if (!cancelled) setPreEventMode(Boolean(data.preEventMode));
       } catch {
         // Không chặn trang Kết nối nếu chưa đọc được cấu hình.
       }
@@ -207,7 +202,6 @@ export function ConnectAdmin() {
     };
   }, []);
 
-  const sheets = overview?.integrations.sheets;
   const storage = overview?.integrations.storage;
   const push = overview?.integrations.push;
   const isLocal = (value: string | undefined) =>
@@ -217,35 +211,27 @@ export function ConnectAdmin() {
   const permission = pushPermission();
   const isSubscribed = permission === "granted";
 
-  async function handleSheetsAppUrl(action: "save" | "test") {
-    const url = appUrl.trim();
-    if (!url) {
-      setNotice({ message: "Hãy dán URL Web App (kết thúc bằng /exec).", tone: "error" });
-      return;
-    }
-    if (action === "save") setAppUrlSaving(true);
-    else setAppUrlTesting(true);
+  async function togglePreEventMode(next: boolean) {
+    setPreEventBusy(true);
     try {
-      const result = await adminFetch<{ ok?: boolean; message?: string }>(
-        "/api/admin/sheets-app",
-        { method: "POST", body: JSON.stringify({ url, action }) },
+      const data = await adminFetch<{ ok: true; preEventMode: boolean }>(
+        "/api/admin/settings",
+        { method: "POST", body: JSON.stringify({ preEventMode: next }) },
       );
-      if (action === "test") {
-        setNotice({
-          message: result.message ?? (result.ok ? "Kết nối thành công." : "Không kết nối được."),
-          tone: result.ok ? "success" : "error",
-        });
-      } else {
-        setNotice({ message: "Đã lưu URL Web App đồng bộ vé offline.", tone: "success" });
-      }
+      setPreEventMode(data.preEventMode);
+      setNotice({
+        message: next
+          ? "Đã bật chế độ trước sự kiện. Trang chủ chỉ hiển thị thực đơn."
+          : "Đã tắt chế độ trước sự kiện. Trang chủ mở lại đặt nước.",
+        tone: "success",
+      });
     } catch (error) {
       setNotice({
-        message: errorMessage(error, "Không lưu được URL Web App."),
+        message: errorMessage(error, "Không đổi được chế độ trước sự kiện."),
         tone: "error",
       });
     } finally {
-      if (action === "save") setAppUrlSaving(false);
-      else setAppUrlTesting(false);
+      setPreEventBusy(false);
     }
   }
 
@@ -324,7 +310,7 @@ export function ConnectAdmin() {
       <SectionTitle
         eyebrow="Hệ thống · Kết nối"
         title="Kết nối & tích hợp"
-        description="Thông báo đẩy cho thiết bị quản trị và đồng bộ vé từ Google Sheets."
+        description="Thông báo đẩy cho thiết bị quản trị, chế độ trước sự kiện và mã QR trang khách."
         actions={
           <Button onClick={() => void load()} loading={loading}>
             <Settings2 className="size-4" />
@@ -362,14 +348,17 @@ export function ConnectAdmin() {
             </Card>
             <Card className="rounded-2xl!" padded>
               <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
-                <FileSpreadsheet className="size-3.5 text-sage" />
-                Google Sheets
+                <Clock3 className="size-3.5 text-gold" />
+                Trước sự kiện
               </p>
               <p className="mt-2 font-display text-lg font-semibold text-ink">
-                {sheets?.secretConfigured ? "Sẵn sàng" : "Chưa có mã bí mật"}
+                {preEventMode ? "Đang bật" : "Đang tắt"}
               </p>
               <div className="mt-2">
-                <StatusPill ok={Boolean(sheets?.secretConfigured)} label="Webhook secret" />
+                <StatusPill
+                  ok={!preEventMode}
+                  label={preEventMode ? "Chỉ xem menu" : "Mở đặt nước"}
+                />
               </div>
             </Card>
             <Card className="rounded-2xl!" padded>
@@ -386,17 +375,44 @@ export function ConnectAdmin() {
             </Card>
           </div>
 
-          {isLocal(sheets?.url) && (
-            <div className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">
-              <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-              URL Sheets đang trỏ về localhost nên Google Apps Script sẽ không gọi
-              tới được. Hãy đặt{" "}
-              <code className="rounded bg-white/60 px-1 font-mono">
-                NEXT_PUBLIC_APP_URL
-              </code>{" "}
-              thành tên miền công khai khi triển khai.
+          <Panel
+            icon={Clock3}
+            title="Chế độ trước sự kiện"
+            description="Bật để trang chủ chỉ hiển thị thực đơn đọc, chưa cho khách nhập mã vé hay đặt nước."
+          >
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-1.5 text-xs leading-relaxed text-muted">
+                <p className="font-semibold text-coffee">
+                  {preEventMode
+                    ? "Trang chủ đang ở chế độ chỉ xem menu."
+                    : "Trang chủ đang mở đặt nước theo vé."}
+                </p>
+                <p>
+                  Áp dụng cho mọi thiết bị. Khi bật, khách chỉ thấy danh sách món;
+                  biểu mẫu nhập vé, thông báo “mỗi vé một món” và đồng hồ 15 phút
+                  đều được ẩn.
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
+                <a
+                  href="/?view=homepage"
+                  target="_blank"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-paper px-4 py-2.5 text-sm font-semibold text-coffee transition hover:border-terracotta/30 hover:text-terracotta"
+                >
+                  <ExternalLink className="size-4" />
+                  Xem trang khách
+                </a>
+                <Button
+                  variant={preEventMode ? "secondary" : "primary"}
+                  onClick={() => void togglePreEventMode(!preEventMode)}
+                  loading={preEventBusy}
+                >
+                  <Clock3 className="size-4" />
+                  {preEventMode ? "Tắt chế độ" : "Bật chế độ"}
+                </Button>
+              </div>
             </div>
-          )}
+          </Panel>
 
           <Panel
             icon={Smartphone}
@@ -424,7 +440,8 @@ export function ConnectAdmin() {
                     </>,
                     <>
                       Mỗi đơn nước mới sẽ hiện pop-up ngay cả khi trình duyệt
-                      đang đóng.
+                      đang đóng. Chạm vào thông báo để mở thẳng thẻ đơn của nhân
+                      sự.
                     </>,
                   ]}
                 />
@@ -521,152 +538,6 @@ export function ConnectAdmin() {
                     )}
                   </div>
                 </div>
-              </div>
-            </div>
-          </Panel>
-
-          <Panel
-            icon={FileSpreadsheet}
-            title="Đồng bộ vé từ Google Sheets"
-            description="Dán trực tiếp hoặc dùng Apps Script để tự đẩy danh sách vé về web."
-          >
-            <div className="grid gap-5 lg:grid-cols-[1fr_0.9fr]">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-terracotta">
-                  Cách đồng bộ
-                </p>
-                <Steps
-                  items={[
-                    <>
-                      Tạo Sheet có các cột{" "}
-                      <strong>Tên khách, SĐT, Email, Số lượng, Ghi chú</strong>.{" "}
-                      Dòng tiêu đề không bắt buộc.
-                    </>,
-                    <>
-                      Mở <strong>Tiện ích mở rộng → Apps Script</strong>, dán{" "}
-                      <a
-                        href="/google-apps-script/Code.gs"
-                        target="_blank"
-                        className="font-semibold text-terracotta underline decoration-terracotta/30 underline-offset-2"
-                      >
-                        Code.gs
-                      </a>
-                      .
-                    </>,
-                    <>
-                      Trong <strong>Thuộc tính tập lệnh</strong>, thêm{" "}
-                      <code className="font-mono text-coffee">WEBHOOK_URL</code> và{" "}
-                      <code className="font-mono text-coffee">WEBHOOK_SECRET</code>{" "}
-                      (bằng <code>SHEETS_WEBHOOK_SECRET</code> trên máy chủ).
-                    </>,
-                    <>
-                      Chạy <strong>setup()</strong> một lần để cấp quyền, rồi bấm{" "}
-                      <strong>Đồng bộ & gửi vé</strong> trong menu Sheet.
-                    </>,
-                    <>
-                      Muốn nhập vé trực tiếp trên web: <strong>Triển khai → Ứng dụng web</strong>{" "}
-                      (Thực thi: Tôi, Truy cập: Mọi người), rồi dán URL <code>/exec</code> vào ô
-                      bên dưới.
-                    </>,
-                  ]}
-                />
-                <div className="mt-3 flex items-start gap-2 rounded-xl border border-line bg-cream/50 px-3 py-2.5 text-[10px] leading-relaxed text-muted">
-                  <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-terracotta" />
-                  Mỗi lần nhập lại cùng mã nguồn (Dấu thời gian) sẽ trả lại mã{" "}
-                  vé cũ, không sinh vé trùng.
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <div className="rounded-2xl border border-line/80 bg-cream/40 p-3.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
-                      Sheets webhook URL
-                    </p>
-                    {sheets?.url && (
-                      <CopyButton
-                        value={sheets.url}
-                        label="Chép URL"
-                        onCopied={(message) => setNotice({ message, tone: "success" })}
-                      />
-                    )}
-                  </div>
-                  <code className="mt-1.5 block break-all font-mono text-[10px] leading-relaxed text-coffee">
-                    {sheets?.url ?? "Đang tải…"}
-                  </code>
-                  <div className="mt-2.5">
-                    <StatusPill ok={Boolean(sheets?.secretConfigured)} label="Webhook secret" />
-                  </div>
-                </div>
-
-                <a href="/google-apps-script/Code.gs" download className={cn(
-                  "inline-flex w-full items-center justify-center gap-2 rounded-xl border border-line bg-paper px-4 py-2.5 text-sm font-semibold text-coffee transition hover:border-terracotta/30 hover:text-terracotta",
-                )}>
-                  <FileSpreadsheet className="size-4" />
-                  Tải Code.gs
-                </a>
-
-                <div className="rounded-2xl border border-line/80 bg-paper p-3.5">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
-                    Vé bán offline → Google Sheet
-                  </p>
-                  <p className="mt-1 text-[10px] leading-relaxed text-muted">
-                    Dán URL Web App của Apps Script để vé tạo trên web được ghi vào Sheet và
-                    gửi email xác nhận (không kèm phí ship, địa chỉ, thanh toán).
-                  </p>
-                  <input
-                    value={appUrl}
-                    onChange={(event) => setAppUrl(event.target.value)}
-                    placeholder="https://script.google.com/macros/s/…/exec"
-                    className="mt-2 w-full rounded-xl border border-line bg-cream/40 px-3 py-2 font-mono text-[10px] text-coffee outline-none focus:border-terracotta/50"
-                  />
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <Button
-                      size="sm"
-                      variant="primary"
-                      onClick={() => void handleSheetsAppUrl("save")}
-                      disabled={appUrlSaving || appUrlTesting}
-                    >
-                      {appUrlSaving ? <Loader2 className="size-3 animate-spin" /> : <Check className="size-3" />}
-                      Lưu URL
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => void handleSheetsAppUrl("test")}
-                      disabled={appUrlSaving || appUrlTesting}
-                    >
-                      {appUrlTesting ? <Loader2 className="size-3 animate-spin" /> : <Send className="size-3" />}
-                      Kiểm tra
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-line/70 bg-paper px-3 py-2.5 text-[10px] leading-relaxed text-muted">
-                  <p className="flex items-center gap-1.5 font-bold text-coffee">
-                    <Link2 className="size-3.5 text-terracotta" />
-                    Hoặc dán thủ công
-                  </p>
-                  <p className="mt-1">
-                    Vào{" "}
-                    <Link href="/admin/tickets" className="font-semibold text-terracotta">
-                      Khách & vé → Nhập danh sách
-                    </Link>{" "}
-                    rồi dán vùng dữ liệu từ Sheets.
-                  </p>
-                </div>
-
-                {!sheets?.secretConfigured && (
-                  <p className="text-[10px] leading-relaxed text-amber-700">
-                    Cần đặt <code>SHEETS_WEBHOOK_SECRET</code> trên máy chủ trước khi
-                    dùng Apps Script.
-                  </p>
-                )}
-                {isLocal(sheets?.url) && (
-                  <p className="text-[10px] leading-relaxed text-amber-700">
-                    URL đang là localhost; Google Apps Script sẽ không gọi được. Hãy
-                    dùng tên miền công khai.
-                  </p>
-                )}
               </div>
             </div>
           </Panel>
@@ -775,7 +646,7 @@ export function ConnectAdmin() {
                   </p>
                   <p className="mt-0.5">{overview?.event.venue}</p>
                 </div>
-                <a href="/" target="_blank" className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-line bg-paper px-4 py-2.5 text-sm font-semibold text-coffee transition hover:border-terracotta/30 hover:text-terracotta">
+                <a href="/?view=homepage" target="_blank" className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-line bg-paper px-4 py-2.5 text-sm font-semibold text-coffee transition hover:border-terracotta/30 hover:text-terracotta">
                   <ExternalLink className="size-4" />
                   Mở trang đặt nước của khách
                 </a>

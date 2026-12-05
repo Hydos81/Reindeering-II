@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { TicketsAdmin } from "@/components/admin/TicketsAdmin";
 
 export const metadata: Metadata = {
-  title: "Khách & vé",
+  title: "Vé & check-in",
 };
 
 export const dynamic = "force-dynamic";

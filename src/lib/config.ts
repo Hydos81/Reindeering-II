@@ -2,7 +2,7 @@ export const EVENT_NAME =
   process.env.NEXT_PUBLIC_EVENT_NAME || "Reindeering II: Giao thời";
 
 export const EVENT_VENUE =
-  process.env.NEXT_PUBLIC_EVENT_VENUE || "Trường Nguyễn Khuyến";
+  process.env.NEXT_PUBLIC_EVENT_VENUE || "MinH+ Coffee";
 
 export const APP_URL =
   process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||

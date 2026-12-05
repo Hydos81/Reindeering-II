@@ -41,18 +41,8 @@ const MENU: Array<{ name: string; items: Array<{ name: string; description: stri
   },
 ];
 
-const DEMO_GUESTS = [
-  "Nguyễn Minh Anh",
-  "Trần Thu Hà",
-  "Lê Quang Huy",
-  "Phạm Mai Linh",
-  "Đỗ Thanh Tùng",
-  "Vũ Hồng Nhung",
-  "Hoàng Gia Bảo",
-  "Bùi Khánh Ly",
-  "Ngô Đức Thành",
-  "Dương Ngọc Mai",
-];
+const DEMO_TICKET_COUNT = 20;
+const DEMO_CHECKED_IN = 10;
 
 async function main() {
   const categories = await sqliteRepo.listCategoriesWithItems(true);
@@ -80,42 +70,17 @@ async function main() {
   }
 
   const list = await sqliteRepo.listTickets({ page: 1, pageSize: 500 });
-  let created = 0;
-  let reset = 0;
-  let checkedIn = 0;
-
-  for (let index = 0; index < DEMO_GUESTS.length; index += 1) {
-    const guestName = DEMO_GUESTS[index];
-    const existing = list.items.find((ticket) => ticket.guestName === guestName);
-
-    let ticket = existing;
-    if (!ticket) {
-      const [createdTicket] = await sqliteRepo.createTickets({
-        guestName,
-        phone: index % 3 === 0 ? `09010000${String(index + 1).padStart(2, "0")}` : null,
-        note: index === 0 ? "Khách mời khai mạc" : null,
-      });
-      ticket = createdTicket;
-      created += 1;
-    } else if (ticket.orderedAt) {
-      // Re-running seed frees demo tickets so the flow can be tested again.
-      await sqliteRepo.resetTicketOrder(ticket.id);
-      reset += 1;
-    } else if (ticket.reservationToken) {
-      await sqliteRepo.releaseReservation(ticket.reservationToken);
-    }
-
-    if (!ticket) continue;
-    const fresh = await sqliteRepo.getTicketById(ticket.id);
-    if (fresh && !fresh.checkedInAt) {
+  if (list.total === 0) {
+    const tickets = await sqliteRepo.generateTickets(DEMO_TICKET_COUNT);
+    for (const ticket of tickets.slice(0, DEMO_CHECKED_IN)) {
       await sqliteRepo.setTicketCheckIn(ticket.id, true);
-      checkedIn += 1;
     }
+    console.log(
+      `Đã tạo ${tickets.length} vé demo, check-in ${Math.min(DEMO_CHECKED_IN, tickets.length)} vé.`,
+    );
+  } else {
+    console.log("Đã có vé, bỏ qua bước tạo vé demo.");
   }
-
-  console.log(
-    `Đã xử lý ${DEMO_GUESTS.length} vé demo: tạo mới ${created}, reset đơn ${reset}, check-in ${checkedIn}.`,
-  );
   const stats = await sqliteRepo.getStats();
   console.log(
     `Hoàn tất. Tổng vé: ${stats.totalTickets} · đã check-in: ${stats.checkedIn} · đã đặt nước: ${stats.ordered}.`,

@@ -7,7 +7,6 @@ import {
   ClipboardList,
   Clock3,
   Coffee,
-  Copy,
   Link2,
   Loader2,
   RefreshCw,
@@ -50,7 +49,6 @@ export function OrdersAdmin() {
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
   const [working, setWorking] = useState<string | null>(null);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [copiedStaffId, setCopiedStaffId] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -114,25 +112,6 @@ export function OrdersAdmin() {
       void load(true);
     } finally {
       setWorking(null);
-    }
-  }
-
-  async function copyGuestLink(order: Order) {
-    try {
-      await navigator.clipboard.writeText(
-        `${window.location.origin}/order/${order.guestToken}`,
-      );
-      setCopiedId(order.id);
-      setNotice({
-        message: `Đã sao chép link theo dõi của ${order.guestName}.`,
-        tone: "success",
-      });
-      window.setTimeout(() => setCopiedId(null), 2000);
-    } catch {
-      setNotice({
-        message: "Trình duyệt không cho phép sao chép.",
-        tone: "error",
-      });
     }
   }
 
@@ -388,18 +367,6 @@ export function OrdersAdmin() {
                         >
                           <Truck className="size-3.5" />
                           {isDelivered ? "Đã giao" : "Giao món"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void copyGuestLink(order)}
-                          className="grid size-8 shrink-0 place-items-center rounded-lg border border-line text-muted transition hover:border-terracotta/30 hover:text-terracotta"
-                          title="Sao chép link theo dõi của khách"
-                        >
-                          {copiedId === order.id ? (
-                            <CheckCircle2 className="size-3.5 text-sage" />
-                          ) : (
-                            <Copy className="size-3.5" />
-                          )}
                         </button>
                         <button
                           type="button"

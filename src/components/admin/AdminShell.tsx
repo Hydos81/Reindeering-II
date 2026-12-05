@@ -30,8 +30,8 @@ const NAV = [
   },
   {
     href: "/admin/tickets",
-    label: "Khách & vé",
-    description: "Check-in, nhập vé",
+    label: "Vé & check-in",
+    description: "Tạo vé, check-in",
     icon: Ticket,
   },
   {
@@ -49,7 +49,7 @@ const NAV = [
   {
     href: "/admin/connect",
     label: "Kết nối",
-    description: "Thông báo đẩy & Google Sheets",
+    description: "Thông báo đẩy & chế độ sự kiện",
     icon: Link2,
   },
 ] as const;
@@ -145,7 +145,7 @@ function SideContent({
           {EVENT_NAME}
         </p>
         <Link
-          href="/"
+          href="/?view=homepage"
           target="_blank"
           className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-cream/50 transition hover:text-gold"
         >

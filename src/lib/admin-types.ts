@@ -10,7 +10,6 @@ export type OverviewData = {
       publicKey: string | null;
       devices: number;
     };
-    sheets: { url: string; secretConfigured: boolean };
     storage: { supabaseConfigured: boolean; bucket: string | null };
   };
 };

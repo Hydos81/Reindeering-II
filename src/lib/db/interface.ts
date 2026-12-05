@@ -1,5 +1,4 @@
 import type {
-  BulkTicketResult,
   Category,
   CategoryWithItems,
   MenuItem,
@@ -11,9 +10,6 @@ import type {
   ReserveResult,
   Stats,
   Ticket,
-  TicketCreateInput,
-  TicketDetails,
-  TicketImportRow,
   TicketListParams,
   TicketListResult,
 } from "../types";
@@ -24,10 +20,8 @@ export type Repo = {
   listTickets(params: TicketListParams): Promise<TicketListResult>;
   getTicketById(id: string): Promise<Ticket | null>;
   getTicketsByCodes(codes: string[]): Promise<Ticket[]>;
-  createTickets(input: TicketCreateInput): Promise<Ticket[]>;
-  updateTicket(id: string, input: TicketDetails): Promise<Ticket | null>;
+  generateTickets(quantity: number): Promise<Ticket[]>;
   deleteTicket(id: string): Promise<boolean>;
-  importTicketGroups(rows: TicketImportRow[]): Promise<BulkTicketResult>;
   setTicketCheckIn(id: string, checkedIn: boolean): Promise<Ticket | null>;
   resetTicketOrder(id: string): Promise<{ orderId: string | null; orderDeleted: boolean }>;
 

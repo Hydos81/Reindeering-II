@@ -18,9 +18,6 @@ export function adminSecret() {
 export function staffSecret() {
   return secret("STAFF_ACTION_SECRET", "local-dev-staff-action-secret-change-me");
 }
-export function sheetsSecret() {
-  return secret("SHEETS_WEBHOOK_SECRET", "local-dev-sheets-secret-change-me");
-}
 
 function digest(value: string) {
   return crypto.createHash("sha256").update(value).digest();

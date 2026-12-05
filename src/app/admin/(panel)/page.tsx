@@ -11,7 +11,6 @@ import {
   ClipboardList,
   Coffee,
   Database,
-  FileSpreadsheet,
   Link2,
   Loader2,
   MapPin,
@@ -36,8 +35,8 @@ import { pushPermission, pushSupport, subscribeToPush, syncPushSubscription } fr
 const SHORTCUTS = [
   {
     href: "/admin/tickets",
-    label: "Khách & vé",
-    detail: "Check-in và nhập danh sách khách",
+    label: "Vé & check-in",
+    detail: "Tạo vé và check-in tại cửa",
     icon: TicketIcon,
   },
   {
@@ -338,15 +337,6 @@ export default function AdminIndexPage() {
               </span>
               <Badge tone={integrations?.push.configured ? "sage" : "gold"}>
                 {integrations?.push.configured ? `${integrations?.push.devices ?? 0} thiết bị` : "Chưa cấu hình"}
-              </Badge>
-            </div>
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-line/70 bg-cream/40 px-3 py-2.5">
-              <span className="flex items-center gap-2 text-xs font-semibold text-coffee">
-                <FileSpreadsheet className="size-4 text-sage" />
-                Google Sheets
-              </span>
-              <Badge tone={integrations?.sheets.secretConfigured ? "sage" : "gold"}>
-                {integrations?.sheets.secretConfigured ? "Sẵn sàng" : "Chưa cấu hình"}
               </Badge>
             </div>
             <div className="flex items-center justify-between gap-3 rounded-xl border border-line/70 bg-cream/40 px-3 py-2.5">
