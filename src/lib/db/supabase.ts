@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { formatTicketNo, normalizeCode } from "../format";
+import { compareTicketNo, formatTicketNo, normalizeCode } from "../format";
 import { newId, newToken, nowIso } from "../ids";
 import type {
   Category,
@@ -133,7 +133,7 @@ export const supabaseRepo: Repo = {
     const page = Math.max(1, Math.floor(params.page || 1));
     const pageSize = Math.min(200, Math.max(1, Math.floor(params.pageSize || 50)));
     const search = params.search?.trim().toLocaleLowerCase("vi") || "";
-    let tickets = (await allRows<TicketRow>("tickets", { column: "created_at", ascending: false })).map(toTicket);
+    let tickets = (await allRows<TicketRow>("tickets", { column: "ticket_no", ascending: true })).map(toTicket);
     if (search) {
       tickets = tickets.filter((ticket) =>
         [ticket.code, ticket.guestName, ticket.phone || ""].join(" ").toLocaleLowerCase("vi").includes(search),
@@ -145,6 +145,7 @@ export const supabaseRepo: Repo = {
       case "ordered": tickets = tickets.filter((t) => t.orderedAt); break;
       case "not_ordered": tickets = tickets.filter((t) => !t.orderedAt); break;
     }
+    tickets.sort(compareTicketNo);
     return {
       items: tickets.slice((page - 1) * pageSize, page * pageSize),
       total: tickets.length, page, pageSize,

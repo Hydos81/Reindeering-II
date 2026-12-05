@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { formatTicketNo, normalizeCode } from "../format";
+import { compareTicketNo, formatTicketNo, normalizeCode } from "../format";
 import { newId, newToken, nowIso } from "../ids";
 import type {
   Category,
@@ -239,7 +239,7 @@ export const sqliteRepo: Repo = {
     const page = Math.max(1, Math.floor(params.page || 1));
     const pageSize = Math.min(200, Math.max(1, Math.floor(params.pageSize || 50)));
     const search = params.search?.trim().toLocaleLowerCase("vi") || "";
-    let tickets = all<TicketRow>("SELECT * FROM tickets ORDER BY created_at DESC").map(toTicket);
+    let tickets = all<TicketRow>("SELECT * FROM tickets ORDER BY ticket_no ASC, code ASC").map(toTicket);
     if (search) {
       tickets = tickets.filter((ticket) =>
         [ticket.code, ticket.guestName, ticket.phone || ""].join(" ").toLocaleLowerCase("vi").includes(search),
@@ -251,6 +251,7 @@ export const sqliteRepo: Repo = {
       case "ordered": tickets = tickets.filter((t) => t.orderedAt); break;
       case "not_ordered": tickets = tickets.filter((t) => !t.orderedAt); break;
     }
+    tickets.sort(compareTicketNo);
     return {
       items: tickets.slice((page - 1) * pageSize, page * pageSize),
       total: tickets.length, page, pageSize,

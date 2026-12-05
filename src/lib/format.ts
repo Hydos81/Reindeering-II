@@ -45,6 +45,17 @@ export function formatTicketNo(value: number) {
   return `RDR-${String(Math.max(0, Math.trunc(value))).padStart(3, "0")}`;
 }
 
+// Ascending ticket order for admin lists. Falls back to the code itself when
+// legacy rows share the same (or a missing) ticket number.
+export function compareTicketNo(
+  a: { ticketNo: number; code: string },
+  b: { ticketNo: number; code: string },
+) {
+  const byNumber = (a.ticketNo || 0) - (b.ticketNo || 0);
+  if (byNumber !== 0) return byNumber;
+  return a.code.localeCompare(b.code, "vi", { numeric: true });
+}
+
 export const STATUS_LABEL: Record<OrderStatus, string> = {
   new: "Chưa làm món",
   done: "Đã xong món",
