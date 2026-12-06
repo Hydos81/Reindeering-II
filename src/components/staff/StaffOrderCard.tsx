@@ -150,7 +150,7 @@ export function StaffOrderCard({
       <div className="grid min-h-dvh place-items-center px-6">
         <div className="flex flex-col items-center gap-4 text-muted">
           <span className="grid size-14 place-items-center rounded-full border border-line bg-paper shadow-sm">
-            <Loader2 className="size-6 animate-spin text-terracotta" />
+            <Loader2 className="size-6 animate-spin text-terracotta-dark" />
           </span>
           <p className="text-sm font-medium">Đang tải thẻ đơn nước…</p>
         </div>
@@ -191,7 +191,7 @@ export function StaffOrderCard({
     <div className="min-h-dvh pb-10">
       <header className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
         <Brand compact />
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-sage/20 bg-sage-soft px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-sage">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-sage/20 bg-sage-soft px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-sage">
           <ShieldCheck className="size-3.5" />
           Trang nhân sự
         </span>
@@ -200,7 +200,7 @@ export function StaffOrderCard({
       <main className="mx-auto max-w-3xl px-5 sm:px-8">
         <div className="fade-up mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-terracotta">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-terracotta-dark">
               Thẻ đơn nước
             </p>
             <h1 className="mt-1 font-display text-4xl font-semibold leading-tight text-ink sm:text-5xl">
@@ -217,7 +217,7 @@ export function StaffOrderCard({
           <div className="grid gap-5 p-5 sm:grid-cols-[1.15fr_0.85fr] sm:p-7">
             <div>
               <div className="rounded-2xl bg-cream/60 p-4">
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">
                   Khách & chỗ ngồi
                 </p>
                 <p className="mt-1.5 font-display text-2xl font-semibold leading-tight text-ink">
@@ -225,7 +225,7 @@ export function StaffOrderCard({
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-paper px-3 py-1 font-semibold text-coffee ring-1 ring-line">
-                    <UtensilsCrossed className="size-3.5 text-terracotta" />
+                    <UtensilsCrossed className="size-3.5 text-terracotta-dark" />
                     {order.seat}
                   </span>
                   <span>
@@ -235,8 +235,8 @@ export function StaffOrderCard({
               </div>
 
               <div className="mt-4">
-                <div className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-muted">
-                  <Coffee className="size-3.5 text-terracotta" />
+                <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-muted">
+                  <Coffee className="size-3.5 text-terracotta-dark" />
                   Đồ uống cần làm
                 </div>
                 <div className="space-y-2">
@@ -245,7 +245,7 @@ export function StaffOrderCard({
                       key={item.id}
                       className="flex items-center gap-3 rounded-2xl border border-line/80 bg-paper p-3"
                     >
-                      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-coffee text-[11px] font-bold text-cream">
+                      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-coffee text-xs font-bold text-cream">
                         {index + 1}
                       </span>
                       <div className="min-w-0 flex-1">
@@ -253,11 +253,11 @@ export function StaffOrderCard({
                           {item.itemName}
                         </p>
                         {item.note ? (
-                          <p className="mt-0.5 text-[11px] font-normal leading-snug text-muted/70">
+                          <p className="mt-0.5 text-xs font-normal leading-snug text-muted">
                             Ghi chú: {item.note}
                           </p>
                         ) : null}
-                        <p className="mt-0.5 font-mono text-[10px] text-muted">
+                        <p className="mt-0.5 font-mono text-xs text-muted">
                           Vé {item.ticketCode}
                         </p>
                       </div>
@@ -272,7 +272,7 @@ export function StaffOrderCard({
 
             <div className="space-y-3">
               <div className="rounded-2xl border border-line/80 bg-cream/40 p-4">
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">
                   Tiến độ
                 </p>
                 <div className="mt-3 space-y-3">
@@ -282,7 +282,7 @@ export function StaffOrderCard({
                     </span>
                     <div>
                       <p className="text-xs font-semibold text-ink">Đã nhận đơn</p>
-                      <p className="text-[10px] text-muted">{formatTime(order.createdAt)}</p>
+                      <p className="text-xs text-muted">{formatTime(order.createdAt)}</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-2.5">
@@ -296,7 +296,7 @@ export function StaffOrderCard({
                     </span>
                     <div>
                       <p className="text-xs font-semibold text-ink">Xong món</p>
-                      <p className="text-[10px] text-muted">
+                      <p className="text-xs text-muted">
                         {order.doneAt ? formatTime(order.doneAt) : "Chưa đánh dấu"}
                       </p>
                     </div>
@@ -312,7 +312,7 @@ export function StaffOrderCard({
                     </span>
                     <div>
                       <p className="text-xs font-semibold text-ink">Đã giao món</p>
-                      <p className="text-[10px] text-muted">
+                      <p className="text-xs text-muted">
                         {order.deliveredAt ? formatTime(order.deliveredAt) : "Chưa giao"}
                       </p>
                     </div>
@@ -375,7 +375,7 @@ export function StaffOrderCard({
                   Đã giao món
                 </button>
                 {!finished && (
-                  <p className="px-1 text-[10px] leading-relaxed text-muted">
+                  <p className="px-1 text-xs leading-relaxed text-muted">
                     Cần đánh dấu “Đã xong món” trước khi giao cho khách.
                   </p>
                 )}
@@ -383,12 +383,12 @@ export function StaffOrderCard({
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3 border-t border-line/70 bg-cream/40 px-5 py-3 text-[10px] leading-relaxed text-muted sm:px-7">
+          <div className="flex items-center justify-between gap-3 border-t border-line/70 bg-cream/40 px-5 py-3 text-xs leading-relaxed text-muted sm:px-7">
             <span>Chỉ chia sẻ liên kết này trong nhóm nhân sự. Tự cập nhật mỗi 6 giây.</span>
             <button
               type="button"
               onClick={() => void refresh(true)}
-              className="inline-flex shrink-0 items-center gap-1 font-semibold text-coffee hover:text-terracotta"
+              className="inline-flex shrink-0 items-center gap-1 font-semibold text-coffee hover:text-terracotta-dark"
             >
               <RefreshCw className={cn("size-3", loadingFresh && "animate-spin")} />
               Làm mới

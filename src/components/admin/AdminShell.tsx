@@ -76,7 +76,7 @@ function SideContent({
       <div className="flex items-center justify-between px-5 pt-5">
         <Link href="/admin" onClick={close} className="min-w-0">
           <Brand light compact />
-          <span className="mt-2 block truncate text-[10px] font-bold uppercase tracking-[0.2em] text-gold/75">
+          <span className="mt-2 block truncate text-xs font-bold uppercase tracking-[0.2em] text-gold/75">
             Bảng điều khiển
           </span>
         </Link>
@@ -125,8 +125,8 @@ function SideContent({
                 <span className="block text-sm font-semibold">{item.label}</span>
                 <span
                   className={cn(
-                    "block text-[10px]",
-                    active ? "text-cream/55" : "text-cream/30",
+                    "block text-xs",
+                    active ? "text-cream/70" : "text-cream/50",
                   )}
                 >
                   {item.description}
@@ -138,7 +138,7 @@ function SideContent({
       </nav>
 
       <div className="m-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
-        <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-gold/70">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-gold/70">
           Đang mở
         </p>
         <p className="mt-1 truncate text-xs font-semibold text-cream/80">
@@ -147,7 +147,7 @@ function SideContent({
         <Link
           href="/?view=homepage"
           target="_blank"
-          className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-cream/50 transition hover:text-gold"
+          className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-cream/50 transition hover:text-gold"
         >
           Trang khách
           <ExternalLink className="size-3" />
@@ -201,17 +201,17 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <header className="no-print sticky top-0 z-30 flex items-center justify-between border-b border-line/80 bg-cream/90 px-4 py-3 backdrop-blur-xl lg:hidden">
-        <Link href="/admin">
+        <Link href="/admin" className="flex min-w-0 items-center gap-2">
           <Brand compact />
         </Link>
-        <div className="flex items-center gap-2">
-          <span className="hidden text-xs font-bold text-muted sm:inline">
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="hidden max-w-[10rem] truncate text-xs font-bold text-muted sm:inline">
             {current?.label ?? "Quản trị"}
           </span>
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            className="inline-flex items-center gap-2 rounded-full border border-line bg-paper px-3 py-2 text-xs font-bold text-coffee"
+            className="inline-flex shrink-0 items-center gap-2 rounded-full border border-line bg-paper px-3 py-2 text-xs font-bold text-coffee"
           >
             <Menu className="size-4" />
             Menu

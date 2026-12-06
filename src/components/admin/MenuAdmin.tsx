@@ -212,7 +212,7 @@ export function MenuAdmin() {
                     <h2 className="truncate font-display text-xl font-semibold text-ink">
                       {category.name}
                     </h2>
-                    <p className="text-[10px] text-muted">
+                    <p className="text-xs text-muted">
                       {category.items.length} món · Thứ tự {category.sortOrder}
                     </p>
                   </div>
@@ -265,7 +265,7 @@ export function MenuAdmin() {
                     onClick={() =>
                       setItemEditor({ mode: "create", categoryId: category.id })
                     }
-                    className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-dashed border-terracotta/40 px-3 py-1.5 text-xs font-semibold text-terracotta transition hover:bg-terracotta/5"
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-dashed border-terracotta/40 px-3 py-1.5 text-xs font-semibold text-terracotta-dark transition hover:bg-terracotta/5"
                   >
                     <Plus className="size-3.5" />
                     Thêm món
@@ -300,7 +300,7 @@ export function MenuAdmin() {
                         <div className="absolute inset-0 bg-gradient-to-t from-coffee/25 via-transparent to-transparent" />
                         <span
                           className={cn(
-                            "absolute left-2.5 top-2.5 rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide ring-1 ring-inset backdrop-blur",
+                            "absolute left-2.5 top-2.5 rounded-full px-2 py-0.5 text-xs font-bold uppercase tracking-wide ring-1 ring-inset backdrop-blur",
                             item.isAvailable
                               ? "bg-paper/90 text-sage ring-sage/20"
                               : "bg-paper/90 text-muted ring-line",
@@ -308,7 +308,7 @@ export function MenuAdmin() {
                         >
                           {item.isAvailable ? "Đang bán" : "Tạm ẩn"}
                         </span>
-                        <span className="absolute right-2.5 top-2.5 rounded-full bg-coffee/60 px-2 py-0.5 text-[9px] font-semibold text-cream/80 backdrop-blur">
+                        <span className="absolute right-2.5 top-2.5 rounded-full bg-coffee/60 px-2 py-0.5 text-xs font-semibold text-cream/80 backdrop-blur">
                           #{item.sortOrder}
                         </span>
                       </div>
@@ -316,7 +316,7 @@ export function MenuAdmin() {
                         <h3 className="truncate font-display text-lg font-semibold leading-tight text-ink">
                           {item.name}
                         </h3>
-                        <p className="mt-1 line-clamp-2 min-h-[2.1rem] text-[11px] leading-relaxed text-muted">
+                        <p className="mt-1 line-clamp-2 min-h-[2.1rem] text-xs leading-relaxed text-muted">
                           {item.description || "Chưa có mô tả cho món này."}
                         </p>
                         <div className="mt-3 flex items-center justify-between gap-2 border-t border-line/60 pt-2.5">
@@ -325,7 +325,7 @@ export function MenuAdmin() {
                             onClick={() => void toggleAvailability(item)}
                             disabled={working !== null}
                             className={cn(
-                              "inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-wide ring-1 ring-inset transition disabled:opacity-50",
+                              "inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-bold uppercase tracking-wide ring-1 ring-inset transition disabled:opacity-50",
                               item.isAvailable
                                 ? "bg-sage-soft text-sage ring-sage/20 hover:bg-sage/15"
                                 : "bg-cream text-muted ring-line hover:bg-gold-soft hover:text-coffee",
@@ -377,14 +377,14 @@ export function MenuAdmin() {
         </div>
       )}
 
-      <div className="mt-4 flex items-start gap-2 rounded-2xl border border-line/70 bg-gold-soft/30 px-4 py-3 text-[11px] leading-relaxed text-coffee">
-        <Info className="mt-0.5 size-3.5 shrink-0 text-terracotta" />
+      <div className="mt-4 flex items-start gap-2 rounded-2xl border border-line/70 bg-gold-soft/30 px-4 py-3 text-xs leading-relaxed text-coffee">
+        <Info className="mt-0.5 size-3.5 shrink-0 text-terracotta-dark" />
         Ảnh món nên có tỉ lệ 4:3, dung lượng dưới 6MB. Nếu chưa có ảnh, hệ thống
         dùng hình minh hoạ theo tên món.
       </div>
 
       <CategoryDialog
-        key={categoryEditor ? `${categoryEditor.mode}:${categoryEditor.mode === "edit" ? categoryEditor.category.id : "new"}` : "closed"}
+        key={categoryEditor ? `${categoryEditor.mode}:${categoryEditor.mode === "edit" ? categoryEditor.category.id : "new"}` : "category-closed"}
         state={categoryEditor}
         onClose={() => setCategoryEditor(null)}
         onSaved={(message) => {
@@ -395,7 +395,7 @@ export function MenuAdmin() {
       />
 
       <ItemDialog
-        key={itemEditor ? `${itemEditor.mode}:${itemEditor.mode === "edit" ? itemEditor.item.id : "new"}:${itemEditor.categoryId}` : "closed"}
+        key={itemEditor ? `${itemEditor.mode}:${itemEditor.mode === "edit" ? itemEditor.item.id : "new"}:${itemEditor.categoryId}` : "item-closed"}
         state={itemEditor}
         categories={categories}
         onClose={() => setItemEditor(null)}
@@ -717,7 +717,7 @@ function ItemDialog({
         </Field>
 
         <div>
-          <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-coffee">
+          <p className="mb-1.5 text-xs font-bold uppercase tracking-[0.08em] text-coffee">
             Ảnh món
           </p>
           <div className="flex flex-col gap-3 rounded-2xl border border-line bg-cream/40 p-3 sm:flex-row">
@@ -760,7 +760,7 @@ function ItemDialog({
                 )}
                 {uploading ? "Đang tải ảnh…" : "Chọn ảnh từ máy"}
               </Button>
-              <p className="mt-2 text-[10px] leading-relaxed text-muted">
+              <p className="mt-2 text-xs leading-relaxed text-muted">
                 JPG, PNG, WEBP, GIF hoặc AVIF · tối đa 6MB. Ảnh được lưu trên máy
                 chủ hoặc Supabase Storage.
               </p>
@@ -768,7 +768,8 @@ function ItemDialog({
                 value={imageUrl}
                 onChange={(event) => setImageUrl(event.target.value)}
                 placeholder="Hoặc dán đường dẫn ảnh https://…"
-                className="mt-2 h-9 w-full rounded-lg border border-line bg-paper px-2.5 text-[11px] outline-none focus:border-terracotta"
+                aria-label="Đường dẫn ảnh"
+                className="mt-2 h-9 w-full rounded-lg border border-line bg-paper px-2.5 text-base outline-none transition focus:border-terracotta focus:ring-4 focus:ring-terracotta/10"
               />
             </div>
           </div>

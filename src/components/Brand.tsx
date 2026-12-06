@@ -16,18 +16,19 @@ export function Brand({
   className?: string;
 }) {
   return (
-    <div className={cn("flex items-center gap-3", className)}>
+    <div className={cn("flex min-w-0 items-center gap-3", className)}>
       <span
         className={cn(
           "relative grid size-11 shrink-0 place-items-center rounded-2xl border shadow-sm",
           light
             ? "border-white/20 bg-white/10 text-gold-soft"
-            : "border-terracotta/20 bg-gradient-to-br from-cream-deep to-gold-soft/60 text-terracotta",
+            : "border-terracotta/20 bg-gradient-to-br from-cream-deep to-gold-soft/60 text-terracotta-dark",
         )}
       >
         {/* Logo image - using the actual key visual image without extra border */}
         <Image
           fill
+          sizes="44px"
           src="/icon-512.png"
           alt="Reindeering II logo"
           className={cn(
@@ -49,7 +50,7 @@ export function Brand({
         {!compact && (
           <span
             className={cn(
-              "mt-0.5 block text-[10px] font-bold uppercase tracking-[0.2em]",
+              "mt-0.5 block text-xs font-bold uppercase tracking-[0.2em]",
               light ? "text-cream/60" : "text-muted",
             )}
           >

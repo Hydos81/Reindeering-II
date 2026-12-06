@@ -347,12 +347,13 @@ export function TicketsAdmin() {
       <Card padded={false}>
         <div className="flex flex-col gap-3 border-b border-line/70 p-4 sm:p-5 xl:flex-row xl:items-center xl:justify-between">
           <div className="relative w-full xl:max-w-md">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted/60" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
             <input
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
               placeholder="Tìm mã vé…"
-              className="h-11 w-full rounded-xl border border-line bg-cream/40 pl-10 pr-10 text-sm outline-none transition placeholder:text-muted/50 focus:border-terracotta focus:bg-paper focus:ring-4 focus:ring-terracotta/10"
+              aria-label="Tìm mã vé"
+              className="h-11 w-full rounded-xl border border-line bg-cream/40 pl-10 pr-10 text-base outline-none transition placeholder:text-muted focus:border-terracotta focus:bg-paper focus:ring-4 focus:ring-terracotta/10"
             />
             {searchInput && (
               <button
@@ -366,7 +367,7 @@ export function TicketsAdmin() {
             )}
           </div>
           <div className="flex items-center gap-2">
-            <label htmlFor="ticket-filter" className="text-[11px] font-bold uppercase tracking-wide text-muted">
+            <label htmlFor="ticket-filter" className="text-xs font-bold uppercase tracking-wide text-muted">
               Lọc
             </label>
             <select
@@ -427,7 +428,7 @@ export function TicketsAdmin() {
             <button
               type="button"
               onClick={() => setSelected(new Set())}
-              className="ml-auto rounded-full px-2.5 py-1 text-[11px] font-semibold text-muted transition hover:bg-cream hover:text-ink"
+              className="ml-auto rounded-full px-2.5 py-1 text-xs font-semibold text-muted transition hover:bg-cream hover:text-ink"
             >
               Bỏ chọn
             </button>
@@ -461,7 +462,7 @@ export function TicketsAdmin() {
           <>
             <div className="hidden overflow-x-auto lg:block">
               <table className="w-full min-w-[720px] text-left text-sm">
-                <thead className="border-b border-line/60 bg-cream/50 text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
+                <thead className="border-b border-line/60 bg-cream/50 text-xs font-bold uppercase tracking-[0.12em] text-muted">
                   <tr>
                     <th className="w-10 px-3 py-2.5">
                       <input
@@ -469,7 +470,7 @@ export function TicketsAdmin() {
                         checked={allPageSelected}
                         onChange={toggleSelectAll}
                         aria-label="Chọn tất cả vé trên trang"
-                        className="size-4 cursor-pointer rounded border-line accent-terracotta"
+                        className="size-5 cursor-pointer rounded border-line accent-terracotta"
                       />
                     </th>
                     <th className="px-5 py-2.5">Mã vé</th>
@@ -487,7 +488,7 @@ export function TicketsAdmin() {
                           checked={selected.has(ticket.id)}
                           onChange={() => toggleSelect(ticket.id)}
                           aria-label={`Chọn vé ${ticket.code}`}
-                          className="mt-1 size-4 cursor-pointer rounded border-line accent-terracotta"
+                          className="mt-1 size-5 cursor-pointer rounded border-line accent-terracotta"
                         />
                       </td>
                       <td className="px-5 py-3.5">
@@ -510,16 +511,16 @@ export function TicketsAdmin() {
                           </span>
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <p className="truncate font-mono text-sm font-bold tracking-wide text-terracotta">
+                              <p className="truncate font-mono text-sm font-bold tracking-wide text-terracotta-dark">
                                 {ticket.code}
                               </p>
                               {ticket.orderedAt && (
-                                <span className="rounded-full bg-sage-soft px-2 py-0.5 text-[9px] font-bold uppercase text-sage">
+                                <span className="rounded-full bg-sage-soft px-2 py-0.5 text-xs font-bold uppercase text-sage">
                                   Đã dùng
                                 </span>
                               )}
                             </div>
-                            <p className="mt-1 text-[10px] text-muted">
+                            <p className="mt-1 text-xs text-muted">
                               {formatDateTime(ticket.createdAt)}
                             </p>
                           </div>
@@ -558,7 +559,7 @@ export function TicketsAdmin() {
                       checked={selected.has(ticket.id)}
                       onChange={() => toggleSelect(ticket.id)}
                       aria-label={`Chọn vé ${ticket.code}`}
-                      className="mt-2.5 size-4 shrink-0 cursor-pointer rounded border-line accent-terracotta"
+                      className="mt-2.5 size-5 shrink-0 cursor-pointer rounded border-line accent-terracotta"
                     />
                     <span
                       className={cn(
@@ -571,10 +572,10 @@ export function TicketsAdmin() {
                       <TicketIcon className="size-4" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="font-mono text-sm font-bold text-terracotta">
+                      <p className="font-mono text-sm font-bold text-terracotta-dark">
                         {ticket.code}
                       </p>
-                      <p className="mt-1 text-[10px] text-muted">
+                      <p className="mt-1 text-xs text-muted">
                         {formatDateTime(ticket.createdAt)}
                       </p>
                     </div>
@@ -749,7 +750,7 @@ function CheckInButton({
         onClick={onToggle}
         disabled={working !== null}
         className={cn(
-          "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wide ring-1 ring-inset transition disabled:opacity-60",
+          "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-bold uppercase tracking-wide ring-1 ring-inset transition disabled:opacity-60",
           ticket.checkedInAt
             ? "bg-sage-soft text-sage ring-sage/20 hover:bg-sage/15"
             : "bg-cream text-muted ring-line hover:bg-gold-soft hover:text-coffee",
@@ -764,7 +765,7 @@ function CheckInButton({
         )}
         {ticket.checkedInAt ? "Đã check-in" : "Check-in"}
       </button>
-      <p className="mt-1 text-[10px] text-muted">
+      <p className="mt-1 text-xs text-muted">
         {ticket.checkedInAt ? formatTime(ticket.checkedInAt) : "Chưa xác nhận"}
       </p>
     </div>
@@ -774,7 +775,7 @@ function CheckInButton({
 function OrderState({ ticket }: { ticket: Ticket }) {
   if (!ticket.orderedAt) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-cream px-2.5 py-1 text-[10px] font-bold uppercase text-muted ring-1 ring-inset ring-line">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-cream px-2.5 py-1 text-xs font-bold uppercase text-muted ring-1 ring-inset ring-line">
         <Circle className="size-3" />
         Chưa đặt
       </span>
@@ -782,11 +783,11 @@ function OrderState({ ticket }: { ticket: Ticket }) {
   }
   return (
     <div>
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-sage-soft px-2.5 py-1 text-[10px] font-bold uppercase text-sage ring-1 ring-inset ring-sage/20">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-sage-soft px-2.5 py-1 text-xs font-bold uppercase text-sage ring-1 ring-inset ring-sage/20">
         <Coffee className="size-3" />
         Đã đặt
       </span>
-      <p className="mt-1 text-[10px] text-muted">{formatTime(ticket.orderedAt)}</p>
+      <p className="mt-1 text-xs text-muted">{formatTime(ticket.orderedAt)}</p>
     </div>
   );
 }

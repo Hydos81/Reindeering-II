@@ -100,7 +100,7 @@ function Steps({ items }: { items: React.ReactNode[] }) {
     <ol className="mt-2 space-y-2.5 text-xs leading-relaxed text-muted">
       {items.map((item, index) => (
         <li key={index} className="flex gap-2">
-          <span className="grid size-5 shrink-0 place-items-center rounded-full bg-cream text-[10px] font-bold text-coffee">
+          <span className="grid size-5 shrink-0 place-items-center rounded-full bg-cream text-xs font-bold text-coffee">
             {index + 1}
           </span>
           <span>{item}</span>
@@ -328,8 +328,8 @@ export function ConnectAdmin() {
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <Card className="rounded-2xl!" padded>
-              <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
-                <Smartphone className="size-3.5 text-terracotta" />
+              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-muted">
+                <Smartphone className="size-3.5 text-terracotta-dark" />
                 Thông báo đẩy
               </p>
               <p className="mt-2 font-display text-lg font-semibold text-ink">
@@ -347,7 +347,7 @@ export function ConnectAdmin() {
               </div>
             </Card>
             <Card className="rounded-2xl!" padded>
-              <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
+              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-muted">
                 <Clock3 className="size-3.5 text-gold" />
                 Trước sự kiện
               </p>
@@ -362,14 +362,14 @@ export function ConnectAdmin() {
               </div>
             </Card>
             <Card className="rounded-2xl!" padded>
-              <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
+              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-muted">
                 <Cloud className="size-3.5 text-gold" />
                 Lưu trữ ảnh
               </p>
               <p className="mt-2 font-display text-lg font-semibold text-ink">
                 {storage?.supabaseConfigured ? "Supabase Storage" : "Máy chủ nội bộ"}
               </p>
-              <p className="mt-1 truncate text-[10px] text-muted">
+              <p className="mt-1 truncate text-xs text-muted">
                 {storage?.bucket ? `Bucket: ${storage.bucket}` : "Chưa cấu hình bucket"}
               </p>
             </Card>
@@ -397,7 +397,7 @@ export function ConnectAdmin() {
                 <a
                   href="/?view=homepage"
                   target="_blank"
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-paper px-4 py-2.5 text-sm font-semibold text-coffee transition hover:border-terracotta/30 hover:text-terracotta"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-paper px-4 py-2.5 text-sm font-semibold text-coffee transition hover:border-terracotta/30 hover:text-terracotta-dark"
                 >
                   <ExternalLink className="size-4" />
                   Xem trang khách
@@ -421,7 +421,7 @@ export function ConnectAdmin() {
           >
             <div className="grid gap-5 lg:grid-cols-[1fr_0.9fr]">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-terracotta">
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-terracotta-dark">
                   Cách kích hoạt
                 </p>
                 <Steps
@@ -450,7 +450,7 @@ export function ConnectAdmin() {
               <div className="space-y-3">
                 <div className="rounded-2xl border border-line/80 bg-cream/40 p-3.5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
+                    <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
                       Trạng thái thiết bị này
                     </p>
                     {push && push.configured && (
@@ -525,13 +525,13 @@ export function ConnectAdmin() {
                       </>
                     )}
                     {!push?.configured && (
-                      <p className="text-[10px] leading-relaxed text-amber-700">
+                      <p className="text-xs leading-relaxed text-amber-700">
                         Cần thiết lập <code>VAPID_PRIVATE_KEY</code> và
                         <code>NEXT_PUBLIC_VAPID_PUBLIC_KEY</code> trên máy chủ.
                       </p>
                     )}
                     {support === "insecure" && (
-                      <p className="text-[10px] leading-relaxed text-amber-700">
+                      <p className="text-xs leading-relaxed text-amber-700">
                         Thông báo đẩy cần kết nối an toàn (HTTPS). Trên localhost
                         trình duyệt thường cho phép.
                       </p>
@@ -550,7 +550,7 @@ export function ConnectAdmin() {
             >
               <div className="space-y-3 text-xs leading-relaxed text-muted">
                 <div className="flex items-start gap-2.5 rounded-xl border border-line bg-cream/40 p-3">
-                  <Database className="mt-0.5 size-4 shrink-0 text-terracotta" />
+                  <Database className="mt-0.5 size-4 shrink-0 text-terracotta-dark" />
                   <div>
                     <p className="font-bold text-coffee">
                       {storage?.supabaseConfigured
@@ -597,11 +597,11 @@ export function ConnectAdmin() {
                     />
                   ) : (
                     <div className="grid size-40 place-items-center">
-                      <Loader2 className="size-6 animate-spin text-terracotta" />
+                      <Loader2 className="size-6 animate-spin text-terracotta-dark" />
                     </div>
                   )}
                 </div>
-                <p className="w-full break-all rounded-xl bg-cream/50 px-3 py-2 text-center font-mono text-[10px] text-coffee">
+                <p className="w-full break-all rounded-xl bg-cream/50 px-3 py-2 text-center font-mono text-xs text-coffee">
                   {qrUrl}
                 </p>
                 <div className="flex w-full flex-wrap items-center justify-center gap-2">
@@ -609,7 +609,7 @@ export function ConnectAdmin() {
                     <a
                       href={qrDataUrl}
                       download="qr-trang-khach.png"
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-paper px-3 py-2 text-xs font-semibold text-coffee transition hover:border-terracotta/30 hover:text-terracotta"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-paper px-3 py-2 text-xs font-semibold text-coffee transition hover:border-terracotta/30 hover:text-terracotta-dark"
                     >
                       <Download className="size-3.5" />
                       Tải ảnh QR
@@ -622,7 +622,7 @@ export function ConnectAdmin() {
                   />
                 </div>
                 {isLocal(qrUrl) && (
-                  <p className="text-center text-[10px] leading-relaxed text-amber-700">
+                  <p className="text-center text-xs leading-relaxed text-amber-700">
                     Đang dùng localhost — điện thoại sẽ không quét được. Đặt{" "}
                     <code className="font-mono">NEXT_PUBLIC_APP_URL</code> thành tên miền
                     công khai.
@@ -638,7 +638,7 @@ export function ConnectAdmin() {
             >
               <div className="space-y-3 text-xs leading-relaxed text-muted">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
+                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
                     Đêm nhạc
                   </p>
                   <p className="mt-1 font-display text-xl font-semibold leading-tight text-ink">
@@ -646,11 +646,11 @@ export function ConnectAdmin() {
                   </p>
                   <p className="mt-0.5">{overview?.event.venue}</p>
                 </div>
-                <a href="/?view=homepage" target="_blank" className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-line bg-paper px-4 py-2.5 text-sm font-semibold text-coffee transition hover:border-terracotta/30 hover:text-terracotta">
+                <a href="/?view=homepage" target="_blank" className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-line bg-paper px-4 py-2.5 text-sm font-semibold text-coffee transition hover:border-terracotta/30 hover:text-terracotta-dark">
                   <ExternalLink className="size-4" />
                   Mở trang đặt nước của khách
                 </a>
-                <p className="text-[10px]">
+                <p className="text-xs">
                   Tên và địa điểm đổi qua biến{" "}
                   <code>NEXT_PUBLIC_EVENT_*</code>.
                 </p>

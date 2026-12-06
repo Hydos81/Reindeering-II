@@ -174,7 +174,7 @@ export function OrdersAdmin() {
         description="Đơn mới nhất hiện trước. Đánh dấu xong món rồi mới giao. Trang tự làm mới mỗi 15 giây."
         actions={
           <>
-            <span className="hidden items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-2 text-[10px] font-semibold text-muted sm:inline-flex">
+            <span className="hidden items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-2 text-xs font-semibold text-muted sm:inline-flex">
               <span className="size-1.5 animate-pulse rounded-full bg-sage" />
               {lastUpdated
                 ? `Cập nhật ${formatTime(lastUpdated.toISOString())}`
@@ -198,12 +198,13 @@ export function OrdersAdmin() {
       <Card padded={false}>
         <div className="flex flex-col gap-3 border-b border-line/70 p-4 sm:p-5 xl:flex-row xl:items-center xl:justify-between">
           <div className="relative w-full xl:max-w-md">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted/60" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
             <input
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
               placeholder="Tìm tên khách, chỗ ngồi, món, mã đơn…"
-              className="h-11 w-full rounded-xl border border-line bg-cream/40 pl-10 pr-10 text-sm outline-none transition placeholder:text-muted/50 focus:border-terracotta focus:bg-paper focus:ring-4 focus:ring-terracotta/10"
+              aria-label="Tìm đơn nước"
+              className="h-11 w-full rounded-xl border border-line bg-cream/40 pl-10 pr-10 text-base outline-none transition placeholder:text-muted focus:border-terracotta focus:bg-paper focus:ring-4 focus:ring-terracotta/10"
             />
             {searchInput && (
               <button
@@ -223,7 +224,7 @@ export function OrdersAdmin() {
                 type="button"
                 onClick={() => setFilter(option.value)}
                 className={cn(
-                  "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold transition",
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition",
                   filter === option.value
                     ? "bg-coffee text-cream"
                     : "bg-cream/80 text-muted hover:bg-cream-deep hover:text-ink",
@@ -232,10 +233,10 @@ export function OrdersAdmin() {
                 {option.label}
                 <span
                   className={cn(
-                    "rounded-full px-1.5 text-[9px]",
+                    "rounded-full px-1.5 text-xs",
                     filter === option.value
                       ? "bg-white/15 text-cream/80"
-                      : "bg-paper text-muted/70",
+                      : "bg-paper text-muted",
                   )}
                 >
                   {counts[option.value]}
@@ -291,7 +292,7 @@ export function OrdersAdmin() {
                           <span className="font-mono text-sm font-bold text-ink">
                             {formatOrderNo(order.orderNo)}
                           </span>
-                          <span className="text-[10px] text-muted">
+                          <span className="text-xs text-muted">
                             {formatTime(order.createdAt)}
                           </span>
                         </div>
@@ -302,11 +303,11 @@ export function OrdersAdmin() {
                         <h2 className="min-w-0 truncate font-display text-xl font-semibold leading-tight text-ink">
                           {order.guestName}
                         </h2>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-cream px-2 py-0.5 text-[10px] font-bold text-coffee ring-1 ring-line">
-                          <Armchair className="size-3 text-terracotta" />
+                        <span className="inline-flex items-center gap-1 rounded-full bg-cream px-2 py-0.5 text-xs font-bold text-coffee ring-1 ring-line">
+                          <Armchair className="size-3 text-terracotta-dark" />
                           {order.seat}
                         </span>
-                        <span className="inline-flex items-center gap-1 text-[10px] text-muted">
+                        <span className="inline-flex items-center gap-1 text-xs text-muted">
                           <UserRound className="size-3" />
                           {order.items.length} vé
                         </span>
@@ -325,7 +326,7 @@ export function OrdersAdmin() {
                                 <span className="font-normal text-muted"> ({item.note})</span>
                               ) : null}
                             </p>
-                            <span className="shrink-0 font-mono text-[9px] text-muted">
+                            <span className="shrink-0 font-mono text-xs text-muted">
                               {item.ticketCode}
                             </span>
                           </div>
@@ -338,8 +339,9 @@ export function OrdersAdmin() {
                           onClick={() => void updateStatus(order, "done")}
                           disabled={isDone || busy}
                           title={STATUS_LABEL.done}
+                          aria-label={`${isDone ? "Đã xong món" : "Xong món"} cho đơn ${order.orderNo}`}
                           className={cn(
-                            "inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[11px] font-bold transition",
+                            "inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-bold transition",
                             !isDone
                               ? "bg-ink text-cream hover:bg-coffee"
                               : "bg-sky-50 text-sky-700",
@@ -356,13 +358,14 @@ export function OrdersAdmin() {
                           type="button"
                           onClick={() => void updateStatus(order, "delivered")}
                           disabled={!isDone || isDelivered || busy}
+                          aria-label={`${isDelivered ? "Đã giao" : "Giao món"} cho đơn ${order.orderNo}`}
                           className={cn(
-                            "inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[11px] font-bold transition",
+                            "inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-bold transition",
                             isDone && !isDelivered
                               ? "bg-sage text-white hover:bg-sage/90"
                               : isDelivered
                                 ? "bg-sage-soft text-sage"
-                                : "cursor-not-allowed bg-cream text-muted/60",
+                                : "cursor-not-allowed bg-cream text-muted",
                           )}
                         >
                           <Truck className="size-3.5" />
@@ -372,7 +375,7 @@ export function OrdersAdmin() {
                           type="button"
                           onClick={() => void copyStaffLink(order)}
                           disabled={!order.staffUrl}
-                          className="grid size-8 shrink-0 place-items-center rounded-lg border border-line text-muted transition hover:border-terracotta/30 hover:text-terracotta disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="grid size-8 shrink-0 place-items-center rounded-lg border border-line text-muted transition hover:border-terracotta/30 hover:text-terracotta-dark disabled:opacity-50 disabled:cursor-not-allowed"
                           title="Sao chép link cập nhật đơn cho nhân sự"
                         >
                           {copiedStaffId === order.id ? (
@@ -383,7 +386,7 @@ export function OrdersAdmin() {
                         </button>
                       </div>
 
-                      <p className="mt-2 text-[9px] text-muted">
+                      <p className="mt-2 text-xs text-muted">
                         Tạo lúc {formatDateTime(order.createdAt)}
                         {order.doneAt ? ` · Xong ${formatTime(order.doneAt)}` : ""}
                         {order.deliveredAt ? ` · Giao ${formatTime(order.deliveredAt)}` : ""}

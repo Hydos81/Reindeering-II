@@ -75,7 +75,7 @@ export function OrderStatusView({ token }: { token: string }) {
       <div className="grid min-h-dvh place-items-center px-6">
         <div className="flex flex-col items-center gap-4 text-muted">
           <span className="grid size-14 place-items-center rounded-full border border-line bg-paper shadow-sm">
-            <Loader2 className="size-6 animate-spin text-terracotta" />
+            <Loader2 className="size-6 animate-spin text-terracotta-dark" />
           </span>
           <p className="text-sm font-medium">Đang tải đơn nước của bạn…</p>
         </div>
@@ -122,7 +122,7 @@ export function OrderStatusView({ token }: { token: string }) {
         <Brand compact />
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-semibold text-muted transition hover:text-ink"
+          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-semibold text-muted transition hover:text-ink"
         >
           <ArrowLeft className="size-3.5" />
           Trang đặt nước
@@ -132,7 +132,7 @@ export function OrderStatusView({ token }: { token: string }) {
       <main className="mx-auto max-w-4xl px-5 sm:px-8">
         <div className="fade-up mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-terracotta">
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-terracotta-dark">
               Theo dõi đơn nước
             </p>
             <h1 className="mt-1.5 font-display text-4xl font-semibold leading-tight text-ink sm:text-5xl">
@@ -187,21 +187,21 @@ export function OrderStatusView({ token }: { token: string }) {
                           "grid size-11 place-items-center rounded-full border-2 bg-paper transition",
                           done && "border-sage bg-sage text-white",
                           current &&
-                            "border-terracotta text-terracotta ring-4 ring-terracotta/10",
-                          !done && !current && "border-line text-muted/50",
+                            "border-terracotta text-terracotta-dark ring-4 ring-terracotta/10",
+                          !done && !current && "border-line text-muted",
                         )}
                       >
                         {done ? <Check className="size-5" /> : <StepIcon className="size-5" />}
                       </span>
                       <span
                         className={cn(
-                          "mt-2 text-[11px] font-bold leading-tight sm:text-xs",
+                          "mt-2 text-xs font-bold leading-tight sm:text-xs",
                           current || done ? "text-ink" : "text-muted",
                         )}
                       >
                         {STATUS_LABEL[step.status]}
                       </span>
-                      <span className="mt-0.5 hidden text-[10px] leading-tight text-muted sm:block">
+                      <span className="mt-0.5 hidden text-xs leading-tight text-muted sm:block">
                         {step.note}
                       </span>
                       <span
@@ -219,8 +219,8 @@ export function OrderStatusView({ token }: { token: string }) {
 
           <div className="grid gap-6 p-5 sm:grid-cols-[1.1fr_0.9fr] sm:p-7">
             <div>
-              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-muted">
-                <UtensilsCrossed className="size-3.5 text-terracotta" />
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-muted">
+                <UtensilsCrossed className="size-3.5 text-terracotta-dark" />
                 Món đã đặt
               </div>
               <div className="mt-3 space-y-2">
@@ -239,11 +239,11 @@ export function OrderStatusView({ token }: { token: string }) {
                         {item.itemName}
                       </p>
                       {item.note ? (
-                        <p className="mt-0.5 text-[11px] font-normal leading-snug text-muted/70">
+                        <p className="mt-0.5 text-xs font-normal leading-snug text-muted">
                           Ghi chú: {item.note}
                         </p>
                       ) : null}
-                      <p className="mt-0.5 font-mono text-[10px] text-muted">
+                      <p className="mt-0.5 font-mono text-xs text-muted">
                         Vé {item.ticketCode}
                       </p>
                     </div>
@@ -257,7 +257,7 @@ export function OrderStatusView({ token }: { token: string }) {
 
             <div className="space-y-3">
               <div className="rounded-2xl border border-line/80 bg-cream/50 p-4">
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">
                   Thông tin nhận nước
                 </p>
                 <dl className="mt-2 space-y-2 text-sm">
@@ -297,7 +297,7 @@ export function OrderStatusView({ token }: { token: string }) {
                 </p>
               </div>
 
-              <p className="text-center text-[10px] text-muted">
+              <p className="text-center text-xs text-muted">
                 Cập nhật lúc {updatedAt ? formatTime(updatedAt.toISOString()) : "—"}
               </p>
             </div>

@@ -49,14 +49,14 @@ export function LoginForm({ showHint }: { showHint: boolean }) {
           </span>
           <div>
             <p className="font-display text-xl font-semibold">{EVENT_NAME}</p>
-            <p className="text-[11px] uppercase tracking-[0.18em] text-cream/50">
+            <p className="text-xs uppercase tracking-[0.18em] text-cream/50">
               Trang quản trị
             </p>
           </div>
         </div>
 
         <div className="relative max-w-md">
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-gold/80">
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-gold/80">
             Ban tổ chức
           </p>
           <h1 className="mt-3 font-display text-5xl font-semibold leading-[1.02]">
@@ -69,7 +69,7 @@ export function LoginForm({ showHint }: { showHint: boolean }) {
           </p>
         </div>
 
-        <p className="relative text-[11px] text-cream/35">
+        <p className="relative text-xs text-cream/55">
           Dữ liệu khách hàng được bảo vệ. Vui lòng không chia sẻ mật khẩu quản trị.
         </p>
       </div>
@@ -81,14 +81,14 @@ export function LoginForm({ showHint }: { showHint: boolean }) {
           className="fade-up card-warm relative w-full max-w-md rounded-[2rem] p-6 sm:p-8"
         >
           <div className="flex items-center gap-3 lg:hidden">
-            <span className="grid size-10 place-items-center rounded-full bg-terracotta/10 text-terracotta">
+            <span className="grid size-10 place-items-center rounded-full bg-terracotta/10 text-terracotta-dark">
               <Music2 className="size-5" />
             </span>
             <div>
               <p className="font-display text-lg font-semibold leading-tight text-ink">
                 {EVENT_NAME}
               </p>
-              <p className="text-[10px] uppercase tracking-[0.16em] text-muted">
+              <p className="text-xs uppercase tracking-[0.16em] text-muted">
                 Trang quản trị
               </p>
             </div>
@@ -155,7 +155,7 @@ export function LoginForm({ showHint }: { showHint: boolean }) {
           </button>
 
           {showHint && (
-            <p className="mt-4 rounded-xl bg-gold-soft/60 px-3 py-2 text-[11px] leading-relaxed text-coffee">
+            <p className="mt-4 rounded-xl bg-gold-soft/60 px-3 py-2 text-xs leading-relaxed text-coffee">
               Môi trường phát triển: mật khẩu mặc định là{" "}
               <code className="rounded bg-paper px-1 py-0.5 font-mono font-bold">
                 admin123
@@ -163,7 +163,7 @@ export function LoginForm({ showHint }: { showHint: boolean }) {
               . Hãy đổi trong <code className="font-mono">.env.local</code>.
             </p>
           )}
-          <p className="mt-5 text-center text-[10px] text-muted">
+          <p className="mt-5 text-center text-xs text-muted">
             Chỉ dành cho ban tổ chức và nhân sự được phân quyền.
           </p>
         </form>

@@ -14,7 +14,7 @@
   --color-terracotta-dark: #a85331;
   --color-gold: #e5b45a;
   --color-gold-soft: #f6e7c5;
-  --color-sage: #617f66;
+  --color-sage: #536f59;
   --color-sage-soft: #e7efe6;
   --color-line: #e9ddcc;
 }
@@ -115,6 +115,28 @@ button {
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Respect users who ask for less motion: keep the layout, drop the movement. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .fade-up,
+  .fade-up-delay-1,
+  .fade-up-delay-2,
+  .fade-up-delay-3,
+  .float-slow,
+  .pulse-soft,
+  .pop-in,
+  .confetti-piece {
+    animation: none !important;
+  }
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
 
 /* Print: hide admin chrome and page backgrounds. */
 @media print {

@@ -9,7 +9,6 @@ import {
   Armchair,
   Check,
   CheckCircle2,
-  ChevronRight,
   Clock3,
   Coffee,
   Heart,
@@ -19,7 +18,6 @@ import {
   Minus,
   Music2,
   Plus,
-  Sparkles,
   Ticket,
   User,
   X,
@@ -421,7 +419,7 @@ export function GuestOrder() {
       <div className="grid min-h-dvh place-items-center px-6">
         <div className="flex flex-col items-center gap-4 text-muted">
           <span className="grid size-14 place-items-center rounded-full border border-line bg-paper shadow-sm">
-            <Loader2 className="size-6 animate-spin text-terracotta" />
+            <Loader2 className="size-6 animate-spin text-terracotta-dark" />
           </span>
           <p className="text-sm font-medium">Đang mở phiên đặt nước của bạn…</p>
         </div>
@@ -440,13 +438,13 @@ export function GuestOrder() {
             <Brand compact />
             <div className="flex items-center gap-2">
               <span className="hidden items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-semibold text-coffee sm:inline-flex">
-                <Armchair className="size-3.5 text-terracotta" />
+                <Armchair className="size-3.5 text-terracotta-dark" />
                 {seat}
               </span>
               <button
                 type="button"
                 onClick={() => void backToForm()}
-                className="rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-semibold text-muted transition hover:border-terracotta/40 hover:text-terracotta"
+                className="rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-semibold text-muted transition hover:border-terracotta/40 hover:text-terracotta-dark"
               >
                 Đổi vé
               </button>
@@ -501,7 +499,7 @@ export function GuestOrder() {
           )}
 
           <div className="fade-up max-w-2xl">
-            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-terracotta">
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-terracotta-dark">
               Chọn món nước · Bước 2/2
             </p>
             <h1 className="mt-2 font-display text-4xl font-semibold leading-[1.05] text-ink sm:text-5xl">
@@ -530,7 +528,7 @@ export function GuestOrder() {
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted">
+                    <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted">
                       <Ticket className="size-3.5" />
                       Vé {index + 1}
                     </span>
@@ -567,7 +565,7 @@ export function GuestOrder() {
                     .getElementById(`menu-${category.id}`)
                     ?.scrollIntoView({ behavior: "smooth", block: "start" })
                 }
-                className="shrink-0 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-coffee transition hover:border-terracotta/40 hover:text-terracotta"
+                className="shrink-0 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-coffee transition hover:border-terracotta/40 hover:text-terracotta-dark"
               >
                 {category.name}
               </button>
@@ -583,7 +581,7 @@ export function GuestOrder() {
               >
                 <div className="mb-4 flex items-end justify-between gap-4">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-terracotta/80">
+                    <p className="text-xs font-bold uppercase tracking-[0.2em] text-terracotta-dark">
                       Thực đơn
                     </p>
                     <h2 className="mt-1 font-display text-2xl font-semibold text-ink">
@@ -615,7 +613,12 @@ export function GuestOrder() {
                           expired && "cursor-not-allowed opacity-60",
                         )}
                       >
-                        <div className="relative aspect-[4/3] overflow-hidden">
+                        <div className="flex items-start justify-between gap-2 px-4 pb-3 pt-4">
+                          <h3 className="font-display text-xl font-semibold leading-tight text-ink">
+                            {item.name}
+                          </h3>
+                        </div>
+                        <div className="relative aspect-[16/9] overflow-hidden">
                           {item.imageUrl ? (
                             <img
                               src={item.imageUrl}
@@ -632,7 +635,7 @@ export function GuestOrder() {
                               "absolute right-3 top-3 grid size-8 place-items-center rounded-full border text-white shadow-sm transition",
                               selectedHere
                                 ? "border-terracotta bg-terracotta"
-                                : "border-white/40 bg-coffee/25 backdrop-blur",
+                                : "border-white/50 bg-coffee/70 backdrop-blur",
                             )}
                           >
                             {selectedHere ? <Check className="size-4" /> : <Plus className="size-4" />}
@@ -642,7 +645,7 @@ export function GuestOrder() {
                               {claimedBy.map((ticket) => (
                                 <span
                                   key={ticket.code}
-                                  className="rounded-full bg-paper/95 px-2 py-0.5 font-mono text-[9px] font-bold text-coffee shadow-sm"
+                                  className="rounded-full bg-paper/95 px-2 py-0.5 font-mono text-xs font-bold text-coffee shadow-sm"
                                 >
                                   {ticket.code}
                                 </span>
@@ -651,27 +654,14 @@ export function GuestOrder() {
                           )}
                         </div>
                         <div className="p-4">
-                          <h3 className="font-display text-xl font-semibold leading-tight text-ink">
-                            {item.name}
-                          </h3>
                           {item.description && (
-                            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">
+                            <p className="mt-0 line-clamp-2 text-xs leading-relaxed text-muted">
                               {item.description}
                             </p>
                           )}
                           <div className="mt-3 flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-semibold text-muted">
+                            <span className="text-xs font-semibold text-muted">
                               {selectedHere ? "Đang chọn cho vé này" : "Chạm để chọn"}
-                            </span>
-                            <span
-                              className={cn(
-                                "grid size-6 place-items-center rounded-full border transition",
-                                selectedHere
-                                  ? "border-sage bg-sage text-white"
-                                  : "border-line text-muted group-hover:border-terracotta group-hover:text-terracotta",
-                              )}
-                            >
-                              <ChevronRight className="size-3.5" />
                             </span>
                           </div>
                         </div>
@@ -690,8 +680,8 @@ export function GuestOrder() {
               <div className="flex items-center gap-2">
                 <span
                   className={cn(
-                    "grid size-5 shrink-0 place-items-center rounded-full text-[10px] font-bold text-white",
-                    everyTicketPicked ? "bg-sage" : "bg-terracotta",
+                    "grid size-5 shrink-0 place-items-center rounded-full text-xs font-bold text-white",
+                    everyTicketPicked ? "bg-sage" : "bg-terracotta-dark",
                   )}
                 >
                   {everyTicketPicked ? <Check className="size-3" /> : pickedCount}
@@ -810,14 +800,14 @@ export function GuestOrder() {
                       }
                       maxLength={120}
                       placeholder="Ghi chú cho món (ít đá, ít đường…)"
-                      className="mt-2 w-full rounded-xl border border-line bg-paper px-3 py-2 text-xs text-ink outline-none transition placeholder:text-muted/70 focus:border-terracotta/50"
+                      className="mt-2 w-full rounded-xl border border-line bg-paper px-3 py-2 text-base text-ink outline-none transition placeholder:text-muted focus:border-terracotta/50"
                     />
                   )}
                 </div>
               );
             })}
             <p className="flex items-start gap-2 rounded-xl bg-gold-soft/60 px-3 py-2 text-xs leading-relaxed text-coffee">
-              <Info className="mt-0.5 size-3.5 shrink-0 text-terracotta" />
+              <Info className="mt-0.5 size-3.5 shrink-0 text-terracotta-dark" />
               Sau khi gửi, mã vé không dùng lại được. Nếu cần đổi món, bạn gọi nhân sự giúp nhé.
             </p>
           </div>
@@ -854,7 +844,7 @@ export function GuestOrder() {
               <div className="mt-8 grid size-16 place-items-center rounded-full bg-sage-soft text-sage">
                 <CheckCircle2 className="size-8" />
               </div>
-              <p className="mt-6 text-[11px] font-bold uppercase tracking-[0.22em] text-sage">
+              <p className="mt-6 text-xs font-bold uppercase tracking-[0.22em] text-sage">
                 Đơn nước đã được gửi
               </p>
               <h1 className="mt-2 font-display text-4xl font-semibold leading-tight text-ink sm:text-5xl">
@@ -869,7 +859,7 @@ export function GuestOrder() {
               <div className="mt-6 rounded-2xl border border-line bg-cream/60 p-4">
                 <div className="flex items-center justify-between gap-4 border-b border-line/70 pb-3">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                    <p className="text-xs font-bold uppercase tracking-wider text-muted">
                       Mã đơn
                     </p>
                     <p className="font-mono text-lg font-bold text-ink">
@@ -877,7 +867,7 @@ export function GuestOrder() {
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                    <p className="text-xs font-bold uppercase tracking-wider text-muted">
                       Thời gian
                     </p>
                     <p className="text-sm font-semibold text-ink">
@@ -898,7 +888,7 @@ export function GuestOrder() {
                             <span className="font-normal text-muted"> ({item.note})</span>
                           ) : null}
                         </p>
-                        <p className="font-mono text-[10px] text-muted">{item.ticketCode}</p>
+                        <p className="font-mono text-xs text-muted">{item.ticketCode}</p>
                       </div>
                       <span className="shrink-0 rounded-full bg-paper px-2 py-0.5 text-xs font-bold text-muted ring-1 ring-line">
                         ×{item.quantity}
@@ -926,7 +916,7 @@ export function GuestOrder() {
             </div>
           </div>
           <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-xs text-muted">
-            <Heart className="size-3.5 text-terracotta" />
+            <Heart className="size-3.5 text-terracotta-dark" />
             Mỗi ly nước góp thêm một chút ấm áp cho đêm nhạc.
           </p>
         </div>
@@ -941,21 +931,18 @@ export function GuestOrder() {
     <div className="min-h-dvh">
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
         <Brand />
-        <span className="hidden items-center gap-2 rounded-full border border-line bg-paper/70 px-3 py-1.5 text-[11px] font-semibold text-muted sm:inline-flex">
-          <Sparkles className="size-3.5 text-gold" />
-        </span>
       </header>
 
       <main className="mx-auto grid max-w-6xl gap-10 px-5 pb-16 pt-4 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14 lg:pt-8">
         <section className="fade-up">
-          <div className="inline-flex items-center gap-2 rounded-full border border-terracotta/20 bg-terracotta/5 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-terracotta">
+          <div className="inline-flex items-center gap-2 rounded-full border border-terracotta/20 bg-terracotta/5 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-terracotta-dark">
             <Music2 className="size-3.5" />
             Reindeering II · Giao thời
           </div>
           <h1 className="mt-5 max-w-xl font-display text-[3.35rem] font-semibold leading-[0.98] tracking-tight text-ink sm:text-6xl lg:text-[4.4rem]">
             Một tấm vé,
             <br />
-            <em className="text-terracotta">một ly nước,</em>
+            <em className="text-terracotta-dark">một ly nước,</em>
             <br />
             một tấm lòng.
           </h1>
@@ -966,11 +953,11 @@ export function GuestOrder() {
 
           <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-muted">
             <span className="flex items-center gap-1.5">
-              <MapPin className="size-3.5 text-terracotta" />
+              <MapPin className="size-3.5 text-terracotta-dark" />
               {EVENT_VENUE}
             </span>
             <span className="flex items-center gap-1.5">
-              <Coffee className="size-3.5 text-terracotta" />
+              <Coffee className="size-3.5 text-terracotta-dark" />
               Mỗi vé · một món
             </span>
           </div>
@@ -984,7 +971,7 @@ export function GuestOrder() {
               <div className="absolute -right-10 -top-10 size-36 rounded-full bg-terracotta/30 blur-2xl" />
               <div className="relative flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-gold-soft/70">
+                  <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold-soft/70">
                     Tấm vé của bạn
                   </p>
                   <p className="mt-2 font-display text-2xl font-semibold leading-tight">
@@ -996,8 +983,8 @@ export function GuestOrder() {
                 </div>
                 <Ticket className="size-8 shrink-0 text-gold" strokeWidth={1.4} />
               </div>
-              <div className="relative mt-5 flex items-center gap-2 border-t border-dashed border-cream/20 pt-4 text-[11px] text-cream/55">
-                <Heart className="size-3.5 text-terracotta" />
+              <div className="relative mt-5 flex items-center gap-2 border-t border-dashed border-cream/20 pt-4 text-xs text-cream/55">
+                <Heart className="size-3.5 text-terracotta-dark" />
                 Nước được phục vụ tại chỗ ngồi
               </div>
             </div>
@@ -1010,14 +997,14 @@ export function GuestOrder() {
             <div className="relative">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-terracotta">
+                  <p className="text-xs font-bold uppercase tracking-[0.22em] text-terracotta-dark">
                     Bước 1 · Xác nhận vé
                   </p>
                   <h2 className="mt-1.5 font-display text-2xl font-semibold text-ink">
                     Nhập thông tin của bạn
                   </h2>
                 </div>
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-cream-deep text-terracotta">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-cream-deep text-terracotta-dark">
                   <Ticket className="size-5" />
                 </span>
               </div>
@@ -1048,7 +1035,7 @@ export function GuestOrder() {
                     htmlFor="visitor-name"
                     className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-coffee"
                   >
-                    <User className="size-3.5 text-terracotta" />
+                    <User className="size-3.5 text-terracotta-dark" />
                     Tên khách
                   </label>
                   <input
@@ -1058,13 +1045,13 @@ export function GuestOrder() {
                     placeholder="Tên bạn hoặc tên nhóm"
                     autoComplete="name"
                     maxLength={80}
-                    className="h-12 w-full rounded-2xl border border-line bg-paper px-4 text-sm text-ink outline-none transition placeholder:text-muted/50 focus:border-terracotta focus:ring-4 focus:ring-terracotta/10"
+                    className="h-12 w-full rounded-2xl border border-line bg-paper px-4 text-base text-ink outline-none transition placeholder:text-muted focus:border-terracotta focus:ring-4 focus:ring-terracotta/10"
                   />
                 </div>
 
                 <div>
                   <span className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-coffee">
-                    <Ticket className="size-3.5 text-terracotta" />
+                    <Ticket className="size-3.5 text-terracotta-dark" />
                     Mã vé
                   </span>
                   <div className="space-y-2">
@@ -1074,7 +1061,7 @@ export function GuestOrder() {
                         <div key={index}>
                           <div className="flex items-center gap-2">
                             <div className="relative flex-1">
-                              <Ticket className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted/50" />
+                              <Ticket className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
                               <input
                                 ref={(node) => {
                                   codeInputs.current[index] = node;
@@ -1082,11 +1069,12 @@ export function GuestOrder() {
                                 value={code}
                                 onChange={(event) => changeCode(index, event.target.value)}
                                 placeholder={index === 0 ? "RDR-XXX" : "Thêm mã vé"}
+                                aria-label={`Mã vé ${index + 1}`}
                                 autoCapitalize="characters"
                                 spellCheck={false}
                                 maxLength={40}
                                 className={cn(
-                                  "h-12 w-full rounded-2xl border bg-paper pl-10 pr-4 font-mono text-sm font-semibold uppercase tracking-wider text-ink outline-none transition placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:text-muted/50",
+                                  "h-12 w-full rounded-2xl border bg-paper pl-10 pr-4 font-mono text-base font-semibold uppercase tracking-wider text-ink outline-none transition placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:text-muted",
                                   reason
                                     ? "border-red-400 ring-4 ring-red-100"
                                     : "border-line focus:border-terracotta focus:ring-4 focus:ring-terracotta/10",
@@ -1105,7 +1093,7 @@ export function GuestOrder() {
                             )}
                           </div>
                           {reason && (
-                            <p className="mt-1.5 pl-1 text-[11px] font-medium leading-relaxed text-red-700">
+                            <p className="mt-1.5 pl-1 text-xs font-medium leading-relaxed text-red-700">
                               {INVALID_REASON_LABEL[reason]}: {REASON_HELP[reason]}
                             </p>
                           )}
@@ -1117,12 +1105,12 @@ export function GuestOrder() {
                   <button
                     type="button"
                     onClick={appendCode}
-                    className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-dashed border-terracotta/35 px-3 py-1.5 text-xs font-semibold text-terracotta transition hover:border-terracotta hover:bg-terracotta/5"
+                    className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-dashed border-terracotta/35 px-3 py-1.5 text-xs font-semibold text-terracotta-dark transition hover:border-terracotta hover:bg-terracotta/5"
                   >
                     <Plus className="size-3.5" />
                     Đặt nước cho mọi người
                   </button>
-                  <p className="mt-1 pl-0.5 text-[10px] leading-relaxed text-muted">
+                  <p className="mt-1 pl-0.5 text-xs leading-relaxed text-muted">
                     Thêm mã vé nếu đặt cho nhiều người cùng lúc. Tối đa 10 vé, mỗi vé một món.
                   </p>
                 </div>
@@ -1132,7 +1120,7 @@ export function GuestOrder() {
                     htmlFor="visitor-seat"
                     className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-coffee"
                   >
-                    <Armchair className="size-3.5 text-terracotta" />
+                    <Armchair className="size-3.5 text-terracotta-dark" />
                     Chỗ ngồi
                   </label>
                   <input
@@ -1141,7 +1129,7 @@ export function GuestOrder() {
                     onChange={(event) => setSeat(event.target.value)}
                     placeholder="VD: Bàn 05"
                     maxLength={40}
-                    className="h-12 w-full rounded-2xl border border-line bg-paper px-4 text-sm text-ink outline-none transition placeholder:text-muted/50 focus:border-terracotta focus:ring-4 focus:ring-terracotta/10"
+                    className="h-12 w-full rounded-2xl border border-line bg-paper px-4 text-base text-ink outline-none transition placeholder:text-muted focus:border-terracotta focus:ring-4 focus:ring-terracotta/10"
                   />
                 </div>
               </div>
@@ -1164,7 +1152,7 @@ export function GuestOrder() {
                 )}
               </button>
 
-              <div className="mt-4 flex items-start gap-2 rounded-xl bg-cream/80 px-3 py-2.5 text-[11px] leading-relaxed text-muted">
+              <div className="mt-4 flex items-start gap-2 rounded-xl bg-cream/80 px-3 py-2.5 text-xs leading-relaxed text-muted">
                 <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-sage" />
                 Vé cần được nhân sự check-in tại cửa trước khi đặt nước. Mỗi mã chỉ dùng một lần.
               </div>
@@ -1181,11 +1169,11 @@ export function GuestOrder() {
                 key={item.label}
                 className="rounded-2xl border border-line/80 bg-paper/55 px-3 py-2.5 text-center"
               >
-                <item.icon className="mx-auto size-4 text-terracotta/80" />
-                <p className="mt-1.5 text-[10px] font-semibold leading-tight text-muted">
+                <item.icon className="mx-auto size-4 text-terracotta-dark" />
+                <p className="mt-1.5 text-xs font-semibold leading-tight text-muted">
                   {item.label}
                 </p>
-                <p className="mt-0.5 font-mono text-[9px] font-bold text-terracotta/70">
+                <p className="mt-0.5 font-mono text-xs font-bold text-terracotta-dark">
                   0{index + 1}
                 </p>
               </div>
@@ -1195,10 +1183,7 @@ export function GuestOrder() {
       </main>
 
       <footer className="border-t border-line/60 bg-cream/40">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-5 text-[11px] text-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <p className="flex items-center gap-1.5">
-            <Heart className="size-3.5 text-terracotta" />
-          </p>
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-5 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <p>Nếu cần hỗ trợ, bạn vui lòng liên hệ nhân sự tại quán.</p>
         </div>
       </footer>

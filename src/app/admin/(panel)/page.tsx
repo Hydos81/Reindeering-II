@@ -67,7 +67,7 @@ function Meter({
   const percent = total > 0 ? Math.min(100, Math.round((value / total) * 100)) : 0;
   return (
     <div>
-      <div className="flex items-center justify-between gap-3 text-[11px] font-semibold">
+      <div className="flex items-center justify-between gap-3 text-xs font-semibold">
         <span className="text-muted">{label}</span>
         <span className="font-mono text-coffee">
           {value}/{total} · {percent}%
@@ -191,7 +191,7 @@ export default function AdminIndexPage() {
 
       {showPushPrompt && (
         <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-terracotta/25 bg-gold-soft/40 p-3.5 sm:flex-row sm:items-center">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-paper text-terracotta ring-1 ring-line">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-paper text-terracotta-dark ring-1 ring-line">
             <BellRing className="size-5" />
           </span>
           <div className="min-w-0 flex-1">
@@ -264,11 +264,11 @@ export default function AdminIndexPage() {
       <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
         <Card>
           <div className="flex items-start gap-3 border-b border-line/70 pb-4">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-terracotta/10 text-terracotta">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-terracotta/10 text-terracotta-dark">
               <CalendarDays className="size-5" />
             </span>
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-terracotta">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta-dark">
                 Sự kiện
               </p>
               <h2 className="mt-1 font-display text-2xl font-semibold leading-tight text-ink">
@@ -299,14 +299,14 @@ export default function AdminIndexPage() {
           <div className="mt-5 flex flex-wrap gap-2 border-t border-line/70 pt-4">
             <Link
               href="/admin/tickets"
-              className="inline-flex items-center gap-1.5 rounded-full bg-coffee px-3.5 py-2 text-[11px] font-bold text-cream transition hover:bg-ink"
+              className="inline-flex items-center gap-1.5 rounded-full bg-coffee px-3.5 py-2 text-xs font-bold text-cream transition hover:bg-ink"
             >
               Quản lý vé
               <ArrowUpRight className="size-3.5" />
             </Link>
             <Link
               href="/admin/orders"
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-3.5 py-2 text-[11px] font-bold text-coffee transition hover:border-terracotta/30 hover:text-terracotta"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-3.5 py-2 text-xs font-bold text-coffee transition hover:border-terracotta/30 hover:text-terracotta-dark"
             >
               Xem đơn nước
               <ArrowUpRight className="size-3.5" />
@@ -320,7 +320,7 @@ export default function AdminIndexPage() {
               <Link2 className="size-5" />
             </span>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-terracotta">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta-dark">
                 Kết nối
               </p>
               <h2 className="mt-1 font-display text-2xl font-semibold leading-tight text-ink">
@@ -332,7 +332,7 @@ export default function AdminIndexPage() {
           <div className="mt-4 space-y-3">
             <div className="flex items-center justify-between gap-3 rounded-xl border border-line/70 bg-cream/40 px-3 py-2.5">
               <span className="flex items-center gap-2 text-xs font-semibold text-coffee">
-                <MessageCircle className="size-4 text-terracotta" />
+                <MessageCircle className="size-4 text-terracotta-dark" />
                 Thông báo đẩy
               </span>
               <Badge tone={integrations?.push.configured ? "sage" : "gold"}>
@@ -354,7 +354,7 @@ export default function AdminIndexPage() {
 
           <Link
             href="/admin/connect"
-            className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-bold text-terracotta hover:underline"
+            className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-terracotta-dark hover:underline"
           >
             Xem chi tiết kết nối
             <ArrowUpRight className="size-3.5" />
@@ -364,7 +364,7 @@ export default function AdminIndexPage() {
 
       <Card className="mt-4" padded={false}>
         <div className="border-b border-line/70 px-4 py-4 sm:px-5">
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-terracotta">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta-dark">
             Truy cập nhanh
           </p>
           <h2 className="mt-1 font-display text-2xl font-semibold text-ink">
@@ -378,16 +378,16 @@ export default function AdminIndexPage() {
               href={item.href}
               className="group flex items-center gap-3 rounded-2xl border border-line/80 bg-cream/30 p-3.5 transition hover:-translate-y-0.5 hover:border-terracotta/30 hover:bg-paper"
             >
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-paper text-terracotta ring-1 ring-line transition group-hover:bg-terracotta group-hover:text-cream">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-paper text-terracotta-dark ring-1 ring-line transition group-hover:bg-terracotta group-hover:text-cream">
                 <item.icon className="size-4" />
               </span>
               <span className="min-w-0">
                 <span className="block text-sm font-bold text-ink">{item.label}</span>
-                <span className="mt-0.5 block truncate text-[10px] text-muted">
+                <span className="mt-0.5 block truncate text-xs text-muted">
                   {item.detail}
                 </span>
               </span>
-              <ArrowUpRight className="ml-auto size-4 shrink-0 text-muted transition group-hover:text-terracotta" />
+              <ArrowUpRight className="ml-auto size-4 shrink-0 text-muted transition group-hover:text-terracotta-dark" />
             </Link>
           ))}
         </div>
