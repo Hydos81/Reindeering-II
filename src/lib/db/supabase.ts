@@ -179,8 +179,8 @@ export const supabaseRepo: Repo = {
     if (deleteError) fail(deleteError.message);
 
     const rows = Array.from({ length: qty }, (_, index) => ({
-      code: formatTicketNo(index + 1),
-      ticket_no: index + 1,
+      code: formatTicketNo(index),
+      ticket_no: index,
       guest_name: "Khách",
     }));
     const { data, error } = await supabaseAdmin().from("tickets").insert(rows).select("*");

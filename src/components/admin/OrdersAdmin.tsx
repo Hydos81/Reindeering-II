@@ -49,7 +49,6 @@ export function OrdersAdmin() {
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
   const [working, setWorking] = useState<string | null>(null);
-  const [copiedStaffId, setCopiedStaffId] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
 
@@ -115,20 +114,23 @@ export function OrdersAdmin() {
     }
   }
 
-  async function copyStaffLink(order: Order) {
+  async function openStaffLink(order: Order) {
     const url = order.staffUrl;
     if (!url) return;
     try {
-      await navigator.clipboard.writeText(url);
-      setCopiedStaffId(order.id);
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      if (isIOS) {
+        window.location.href = url;
+      } else {
+        window.open(url, "_blank");
+      }
       setNotice({
-        message: `Đã sao chép link nhân sự đơn ${formatOrderNo(order.orderNo)}.`,
+        message: `Đã mở link nhân sự đơn ${formatOrderNo(order.orderNo)}.`,
         tone: "success",
       });
-      window.setTimeout(() => setCopiedStaffId(null), 2000);
     } catch {
       setNotice({
-        message: "Trình duyệt không cho phép sao chép.",
+        message: "Không thể mở link.",
         tone: "error",
       });
     }
@@ -373,16 +375,12 @@ export function OrdersAdmin() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => void copyStaffLink(order)}
+                          onClick={() => void openStaffLink(order)}
                           disabled={!order.staffUrl}
                           className="grid size-8 shrink-0 place-items-center rounded-lg border border-line text-muted transition hover:border-terracotta/30 hover:text-terracotta-dark disabled:opacity-50 disabled:cursor-not-allowed"
-                          title="Sao chép link cập nhật đơn cho nhân sự"
+                          title="Mở link cập nhật đơn cho nhân sự"
                         >
-                          {copiedStaffId === order.id ? (
-                            <CheckCircle2 className="size-3.5 text-sage" />
-                          ) : (
-                            <Link2 className="size-3.5" />
-                          )}
+                          <Link2 className="size-3.5" />
                         </button>
                       </div>
 

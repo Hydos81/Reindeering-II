@@ -29,7 +29,7 @@ export function Brand({
         <Image
           fill
           sizes="44px"
-          src="/icon-512.png"
+          src="/logo.png"
           alt="Reindeering II logo"
           className={cn(
             "rounded-full object-contain",

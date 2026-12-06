@@ -38,11 +38,11 @@ export function formatTime(value: string | null | undefined) {
 }
 
 export function formatOrderNo(value: number) {
-  return `#${String(Math.max(0, Math.trunc(value))).padStart(3, "0")}`;
+  return `#${Math.max(0, Math.trunc(value))}`;
 }
 
 export function formatTicketNo(value: number) {
-  return `RDR-${String(Math.max(0, Math.trunc(value))).padStart(3, "0")}`;
+  return `RDR-${Math.max(0, Math.trunc(value))}`;
 }
 
 // Ascending ticket order for admin lists. Falls back to the code itself when

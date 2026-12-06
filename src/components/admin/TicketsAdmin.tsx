@@ -916,7 +916,7 @@ function GenerateDialog({
       );
       onGenerated(
         result.count > 0
-          ? `Đã tạo ${result.count} vé: ${formatTicketNo(1)} → ${formatTicketNo(result.count)}.`
+          ? `Đã tạo ${result.count} vé: ${formatTicketNo(0)} → ${formatTicketNo(result.count)}.`
           : "Đã tạo danh sách vé.",
       );
     } catch (saveError) {
@@ -933,7 +933,7 @@ function GenerateDialog({
         if (!saving) onClose();
       }}
       title="Tạo danh sách vé"
-      description="Mã vé bắt đầu lại từ RDR-001, không nối tiếp danh sách cũ."
+      description="Mã vé bắt đầu lại từ RDR-0, không nối tiếp danh sách cũ."
       size="sm"
       footer={
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -979,8 +979,8 @@ function GenerateDialog({
           {valid ? (
             <p>
               Sẽ tạo <strong>{parsed}</strong> vé:{" "}
-              <span className="font-mono font-bold">{formatTicketNo(1)}</span> →{" "}
-              <span className="font-mono font-bold">{formatTicketNo(parsed)}</span>
+              <span className="font-mono font-bold">{formatTicketNo(0)}</span> →{" "}
+              <span className="font-mono font-bold">{formatTicketNo(parsed - 1)}</span>
             </p>
           ) : (
             <p>Nhập số lượng từ 1 đến 1000 để xem trước danh sách mã vé.</p>

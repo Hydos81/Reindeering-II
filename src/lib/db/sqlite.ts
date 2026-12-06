@@ -287,7 +287,7 @@ export const sqliteRepo: Repo = {
          VALUES (?, ?, ?, ?, ?, ?)`,
       );
       const ids: string[] = [];
-      for (let number = 1; number <= qty; number += 1) {
+      for (let number = 0; number < qty; number += 1) {
         const id = newId();
         insert.run(id, formatTicketNo(number), number, "Khách", now, now);
         ids.push(id);
