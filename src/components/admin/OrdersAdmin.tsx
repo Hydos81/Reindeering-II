@@ -315,22 +315,23 @@ export function OrdersAdmin() {
                         </span>
                       </div>
 
-                      <div className="mt-3 space-y-1.5 rounded-xl border border-line/70 bg-cream/40 p-2.5">
+                      <div className="mt-3 space-y-2 rounded-xl border border-line/70 bg-cream/40 p-2.5">
                         {order.items.map((item) => (
-                          <div
-                            key={item.id}
-                            className="flex items-center justify-between gap-2 text-xs"
-                          >
-                            <p className="min-w-0 truncate font-semibold text-ink">
-                              {item.quantity > 1 ? `${item.quantity}× ` : ""}
-                              {item.itemName}
-                              {item.note ? (
-                                <span className="font-normal text-muted"> ({item.note})</span>
-                              ) : null}
-                            </p>
-                            <span className="shrink-0 font-mono text-xs text-muted">
-                              {item.ticketCode}
-                            </span>
+                          <div key={item.id} className="flex flex-col gap-1 text-xs">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="min-w-0 truncate font-semibold text-ink">
+                                {item.quantity > 1 ? `${item.quantity}× ` : ""}
+                                {item.itemName}
+                              </p>
+                              <span className="shrink-0 font-mono text-xs text-muted">
+                                {item.ticketCode}
+                              </span>
+                            </div>
+                            {item.note && (
+                              <p className="ml-0 font-normal text-muted leading-snug break-words">
+                                Ghi chú: {item.note}
+                              </p>
+                            )}
                           </div>
                         ))}
                       </div>
