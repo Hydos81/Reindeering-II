@@ -328,7 +328,7 @@ export function ConnectAdmin() {
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <Card className="rounded-2xl!" padded>
-              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-muted">
+              <p className="flex items-center gap-2 text-xs font-semibold text-muted">
                 <Smartphone className="size-3.5 text-terracotta-dark" />
                 Thông báo đẩy
               </p>
@@ -347,7 +347,7 @@ export function ConnectAdmin() {
               </div>
             </Card>
             <Card className="rounded-2xl!" padded>
-              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-muted">
+              <p className="flex items-center gap-2 text-xs font-semibold text-muted">
                 <Clock3 className="size-3.5 text-gold" />
                 Trước sự kiện
               </p>
@@ -362,7 +362,7 @@ export function ConnectAdmin() {
               </div>
             </Card>
             <Card className="rounded-2xl!" padded>
-              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-muted">
+              <p className="flex items-center gap-2 text-xs font-semibold text-muted">
                 <Cloud className="size-3.5 text-gold" />
                 Lưu trữ ảnh
               </p>
@@ -421,7 +421,7 @@ export function ConnectAdmin() {
           >
             <div className="grid gap-5 lg:grid-cols-[1fr_0.9fr]">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-terracotta-dark">
+                <p className="text-sm font-semibold text-terracotta-dark">
                   Cách kích hoạt
                 </p>
                 <Steps
@@ -450,7 +450,7 @@ export function ConnectAdmin() {
               <div className="space-y-3">
                 <div className="rounded-2xl border border-line/80 bg-cream/40 p-3.5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+                    <p className="text-xs font-semibold text-muted">
                       Trạng thái thiết bị này
                     </p>
                     {push && push.configured && (
@@ -638,7 +638,7 @@ export function ConnectAdmin() {
             >
               <div className="space-y-3 text-xs leading-relaxed text-muted">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+                  <p className="text-xs font-semibold text-muted">
                     Đêm nhạc
                   </p>
                   <p className="mt-1 font-display text-xl font-semibold leading-tight text-ink">

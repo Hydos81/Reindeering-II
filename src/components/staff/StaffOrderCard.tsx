@@ -192,7 +192,7 @@ export function StaffOrderCard({
     <div className="min-h-dvh pb-10">
       <header className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
         <Brand compact />
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-sage/20 bg-sage-soft px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-sage">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-sage/20 bg-sage-soft px-3 py-1.5 text-xs font-semibold text-sage">
           <ShieldCheck className="size-3.5" />
           Trang nhân sự
         </span>
@@ -201,7 +201,7 @@ export function StaffOrderCard({
       <main className="mx-auto max-w-3xl px-5 sm:px-8">
         <div className="fade-up mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-terracotta-dark">
+            <p className="text-sm font-semibold text-terracotta-dark">
               Thẻ đơn nước
             </p>
             <h1 className="mt-1 font-display text-4xl font-semibold leading-tight text-ink sm:text-5xl">
@@ -218,7 +218,7 @@ export function StaffOrderCard({
           <div className="grid gap-5 p-5 sm:grid-cols-[1.15fr_0.85fr] sm:p-7">
             <div>
               <div className="rounded-2xl bg-cream/60 p-4">
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">
+                <p className="text-xs font-semibold text-muted">
                   Khách & chỗ ngồi
                 </p>
                 <p className="mt-1.5 font-display text-2xl font-semibold leading-tight text-ink">
@@ -236,7 +236,7 @@ export function StaffOrderCard({
               </div>
 
               <div className="mt-4">
-                <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-muted">
+                <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-muted">
                   <Coffee className="size-3.5 text-terracotta-dark" />
                   Đồ uống cần làm
                 </div>
@@ -271,7 +271,7 @@ export function StaffOrderCard({
 
             <div className="space-y-3">
               <div className="rounded-2xl border border-line/80 bg-cream/40 p-4">
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">
+                <p className="text-xs font-semibold text-muted">
                   Tiến độ
                 </p>
                 <div className="mt-3 space-y-3">

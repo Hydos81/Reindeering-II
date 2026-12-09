@@ -501,7 +501,7 @@ export function GuestOrder() {
           )}
 
           <div className="fade-up max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-terracotta-dark">
+            <p className="text-sm font-semibold text-terracotta-dark">
               Chọn món nước · Bước 2/2
             </p>
             <h1 className="mt-2 font-display text-4xl font-semibold leading-[1.05] text-ink sm:text-5xl">
@@ -525,21 +525,15 @@ export function GuestOrder() {
                   className={cn(
                     "group rounded-2xl border p-3.5 text-left transition",
                     active
-                      ? "border-terracotta bg-paper shadow-[0_16px_40px_-26px_rgba(197,107,69,0.9)] ring-2 ring-terracotta/15"
+                      ? "border-terracotta bg-paper shadow-sm ring-2 ring-terracotta/20"
                       : "border-line bg-paper/60 hover:border-terracotta/30 hover:bg-paper",
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted">
+                    <span className="flex items-center gap-1.5 text-xs font-semibold text-muted">
                       <Ticket className="size-3.5" />
                       Vé {index + 1}
                     </span>
-                    <span
-                      className={cn(
-                        "size-2 rounded-full transition",
-                        dish ? "bg-sage pulse-soft" : "bg-line",
-                      )}
-                    />
                   </div>
                   <p className="mt-1.5 truncate font-mono text-sm font-bold text-ink">
                     {ticket.code}
@@ -557,7 +551,7 @@ export function GuestOrder() {
             })}
           </div>
 
-          <div className="no-scrollbar sticky top-[112px] z-20 -mx-4 mt-6 flex gap-2 overflow-x-auto bg-cream/85 px-4 py-3 backdrop-blur-lg sm:top-[116px] sm:mx-0 sm:rounded-2xl sm:px-3">
+          <div className="no-scrollbar sticky top-[112px] z-20 -mx-4 mt-6 flex gap-2 overflow-x-auto bg-cream/95 px-4 py-3 sm:top-[116px] sm:mx-0 sm:rounded-2xl sm:px-3">
             {menu.map((category) => (
               <button
                 key={category.id}
@@ -582,14 +576,9 @@ export function GuestOrder() {
                 className="scroll-mt-44"
               >
                 <div className="mb-4 flex items-end justify-between gap-4">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.2em] text-terracotta-dark">
-                      Thực đơn
-                    </p>
-                    <h2 className="mt-1 font-display text-2xl font-semibold text-ink">
-                      {category.name}
-                    </h2>
-                  </div>
+                  <h2 className="font-display text-2xl font-semibold text-ink">
+                    {category.name}
+                  </h2>
                   <span className="text-xs text-muted">{category.items.length} món</span>
                 </div>
 
@@ -608,10 +597,10 @@ export function GuestOrder() {
                         disabled={expired}
                         onClick={() => pickDish(item)}
                         className={cn(
-                          "group flex flex-col h-full overflow-hidden rounded-3xl border bg-paper text-left transition duration-200",
+                          "group flex flex-col h-full overflow-hidden rounded-3xl border bg-paper text-left transition-colors duration-200",
                           selectedHere
-                            ? "border-terracotta shadow-[0_24px_60px_-32px_rgba(197,107,69,0.75)] ring-2 ring-terracotta/20"
-                            : "border-line hover:-translate-y-0.5 hover:border-terracotta/30 hover:shadow-[0_24px_50px_-36px_rgba(74,52,40,0.45)]",
+                            ? "border-terracotta shadow-md ring-2 ring-terracotta/20"
+                            : "border-line hover:border-terracotta/40 hover:bg-cream/40",
                           expired && "cursor-not-allowed opacity-60",
                         )}
                       >
@@ -626,7 +615,7 @@ export function GuestOrder() {
                               src={item.imageUrl}
                               alt={item.name}
                               loading="lazy"
-                              className="size-full object-cover transition duration-500 group-hover:scale-[1.04]"
+                              className="size-full object-cover"
                             />
                           ) : (
                             <DrinkArt name={item.name} className="size-full" />
@@ -637,7 +626,7 @@ export function GuestOrder() {
                               "absolute right-3 top-3 grid size-8 place-items-center rounded-full border text-white shadow-sm transition",
                               selectedHere
                                 ? "border-terracotta bg-terracotta"
-                                : "border-white/50 bg-coffee/70 backdrop-blur",
+                                : "border-white/50 bg-coffee/80",
                             )}
                           >
                             {selectedHere ? <Check className="size-4" /> : <Plus className="size-4" />}
@@ -805,7 +794,7 @@ export function GuestOrder() {
                         maxLength={120}
                         placeholder="Ghi chú cho món (ít đá, ít đường…)"
                         aria-label={`Ghi chú cho ${dish.name}`}
-                        className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted"
+                        className="min-w-0 flex-1 rounded bg-transparent text-base text-ink outline-none placeholder:text-muted focus-visible:ring-2 focus-visible:ring-terracotta/40"
                       />
                     </label>
                   )}
@@ -850,7 +839,7 @@ export function GuestOrder() {
               <div className="mt-8 grid size-16 place-items-center rounded-full bg-sage-soft text-sage">
                 <CheckCircle2 className="size-8" />
               </div>
-              <p className="mt-6 text-xs font-bold uppercase tracking-[0.22em] text-sage">
+              <p className="mt-6 text-sm font-semibold text-sage">
                 Đơn nước đã được gửi
               </p>
               <h1 className="mt-2 font-display text-4xl font-semibold leading-tight text-ink sm:text-5xl">
@@ -865,7 +854,7 @@ export function GuestOrder() {
               <div className="mt-6 rounded-2xl border border-line bg-cream/60 p-4">
                 <div className="flex items-center justify-between gap-4 border-b border-line/70 pb-3">
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-muted">
+                    <p className="text-xs font-semibold text-muted">
                       Mã đơn
                     </p>
                     <p className="font-mono text-lg font-bold text-ink">
@@ -873,7 +862,7 @@ export function GuestOrder() {
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-xs font-bold uppercase tracking-wider text-muted">
+                    <p className="text-xs font-semibold text-muted">
                       Thời gian
                     </p>
                     <p className="text-sm font-semibold text-ink">
@@ -939,7 +928,7 @@ export function GuestOrder() {
 
       <main className="mx-auto grid max-w-6xl gap-10 px-5 pb-16 pt-4 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14 lg:pt-8">
         <section className="fade-up">
-          <div className="inline-flex items-center gap-2 rounded-full border border-terracotta/20 bg-terracotta/5 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-terracotta-dark">
+          <div className="inline-flex items-center gap-2 rounded-full border border-terracotta/20 bg-terracotta/5 px-3 py-1.5 text-xs font-semibold text-terracotta-dark">
             <Music2 className="size-3.5" />
             Reindeering II · Giao thời
           </div>
@@ -975,7 +964,7 @@ export function GuestOrder() {
               <div className="absolute -right-10 -top-10 size-36 rounded-full bg-terracotta/30 blur-2xl" />
               <div className="relative flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold-soft/70">
+                  <p className="text-xs font-semibold text-gold-soft/70">
                     Tấm vé của bạn
                   </p>
                   <p className="mt-2 font-display text-2xl font-semibold leading-tight">
@@ -1001,7 +990,7 @@ export function GuestOrder() {
             <div className="relative">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.22em] text-terracotta-dark">
+                  <p className="text-sm font-semibold text-terracotta-dark">
                     Bước 1 · Xác nhận vé
                   </p>
                   <h2 className="mt-1.5 font-display text-2xl font-semibold text-ink">

@@ -50,7 +50,7 @@ export function Brand({
         {!compact && (
           <span
             className={cn(
-              "mt-0.5 block text-xs font-bold uppercase tracking-[0.2em]",
+              "mt-0.5 block text-xs font-medium",
               light ? "text-cream/60" : "text-muted",
             )}
           >

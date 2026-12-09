@@ -76,7 +76,7 @@ function Meter({
       <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-cream-deep">
         <div
           className={cn(
-            "h-full rounded-full transition-all duration-500",
+            "h-full rounded-full transition-[width] duration-500",
             tone === "terracotta" ? "bg-terracotta" : "bg-sage",
           )}
           style={{ width: `${percent}%` }}
@@ -264,11 +264,11 @@ export default function AdminIndexPage() {
       <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
         <Card>
           <div className="flex items-start gap-3 border-b border-line/70 pb-4">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-terracotta/10 text-terracotta-dark">
+            <span className="shrink-0 pt-0.5 text-terracotta-dark">
               <CalendarDays className="size-5" />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta-dark">
+              <p className="text-sm font-semibold text-terracotta-dark">
                 Sự kiện
               </p>
               <h2 className="mt-1 font-display text-2xl font-semibold leading-tight text-ink">
@@ -316,11 +316,11 @@ export default function AdminIndexPage() {
 
         <Card>
           <div className="flex items-start gap-3 border-b border-line/70 pb-4">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gold-soft text-coffee">
+            <span className="shrink-0 pt-0.5 text-coffee">
               <Link2 className="size-5" />
             </span>
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta-dark">
+              <p className="text-sm font-semibold text-terracotta-dark">
                 Kết nối
               </p>
               <h2 className="mt-1 font-display text-2xl font-semibold leading-tight text-ink">
@@ -364,7 +364,7 @@ export default function AdminIndexPage() {
 
       <Card className="mt-4" padded={false}>
         <div className="border-b border-line/70 px-4 py-4 sm:px-5">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta-dark">
+          <p className="text-sm font-semibold text-terracotta-dark">
             Truy cập nhanh
           </p>
           <h2 className="mt-1 font-display text-2xl font-semibold text-ink">
@@ -376,7 +376,7 @@ export default function AdminIndexPage() {
             <Link
               key={item.href}
               href={item.href}
-              className="group flex items-center gap-3 rounded-2xl border border-line/80 bg-cream/30 p-3.5 transition hover:-translate-y-0.5 hover:border-terracotta/30 hover:bg-paper"
+              className="group flex items-center gap-3 rounded-2xl border border-line/80 bg-cream/30 p-3.5 transition-colors hover:border-terracotta/30 hover:bg-paper"
             >
               <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-paper text-terracotta-dark ring-1 ring-line transition group-hover:bg-terracotta group-hover:text-cream">
                 <item.icon className="size-4" />

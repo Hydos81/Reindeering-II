@@ -277,7 +277,7 @@ export function MenuAdmin() {
                     <article
                       key={item.id}
                       className={cn(
-                        "group overflow-hidden rounded-2xl border border-line/80 bg-paper transition hover:-translate-y-0.5 hover:border-terracotta/25 hover:shadow-[0_22px_45px_-35px_rgba(74,52,40,0.55)]",
+                        "group overflow-hidden rounded-2xl border border-line/80 bg-paper transition-colors hover:border-terracotta/25",
                         !item.isAvailable && "opacity-75",
                       )}
                     >
@@ -287,7 +287,7 @@ export function MenuAdmin() {
                             src={item.imageUrl}
                             alt={item.name}
                             className={cn(
-                              "size-full object-cover transition duration-500 group-hover:scale-[1.03]",
+                              "size-full object-cover",
                               !item.isAvailable && "grayscale",
                             )}
                           />
@@ -300,7 +300,7 @@ export function MenuAdmin() {
                         <div className="absolute inset-0 bg-gradient-to-t from-coffee/25 via-transparent to-transparent" />
                         <span
                           className={cn(
-                            "absolute left-2.5 top-2.5 rounded-full px-2 py-0.5 text-xs font-bold uppercase tracking-wide ring-1 ring-inset backdrop-blur",
+                            "absolute left-2.5 top-2.5 rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset",
                             item.isAvailable
                               ? "bg-paper/90 text-sage ring-sage/20"
                               : "bg-paper/90 text-muted ring-line",
@@ -308,7 +308,7 @@ export function MenuAdmin() {
                         >
                           {item.isAvailable ? "Đang bán" : "Tạm ẩn"}
                         </span>
-                        <span className="absolute right-2.5 top-2.5 rounded-full bg-coffee/60 px-2 py-0.5 text-xs font-semibold text-cream/80 backdrop-blur">
+                        <span className="absolute right-2.5 top-2.5 rounded-full bg-coffee/70 px-2 py-0.5 text-xs font-semibold text-cream/80">
                           #{item.sortOrder}
                         </span>
                       </div>
@@ -325,7 +325,7 @@ export function MenuAdmin() {
                             onClick={() => void toggleAvailability(item)}
                             disabled={working !== null}
                             className={cn(
-                              "inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-bold uppercase tracking-wide ring-1 ring-inset transition disabled:opacity-50",
+                              "inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-semibold ring-1 ring-inset transition disabled:opacity-50",
                               item.isAvailable
                                 ? "bg-sage-soft text-sage ring-sage/20 hover:bg-sage/15"
                                 : "bg-cream text-muted ring-line hover:bg-gold-soft hover:text-coffee",
@@ -717,7 +717,7 @@ function ItemDialog({
         </Field>
 
         <div>
-          <p className="mb-1.5 text-xs font-bold uppercase tracking-[0.08em] text-coffee">
+          <p className="mb-1.5 text-xs font-semibold text-coffee">
             Ảnh món
           </p>
           <div className="flex flex-col gap-3 rounded-2xl border border-line bg-cream/40 p-3 sm:flex-row">

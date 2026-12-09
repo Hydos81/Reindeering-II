@@ -29,7 +29,7 @@ export function PreEventMenu({ categories }: { categories: CategoryWithItems[] }
 
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div className="fade-up max-w-2xl">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-terracotta-dark">
+          <p className="text-sm font-semibold text-terracotta-dark">
             Thực đơn sự kiện
           </p>
           <h1 className="mt-2 font-display text-4xl font-semibold leading-[1.05] text-ink sm:text-5xl">
@@ -83,14 +83,9 @@ export function PreEventMenu({ categories }: { categories: CategoryWithItems[] }
                   className="scroll-mt-40"
                 >
                   <div className="mb-4 flex items-end justify-between gap-4">
-                    <div>
-                      <p className="text-xs font-bold uppercase tracking-[0.2em] text-terracotta-dark">
-                        Thực đơn
-                      </p>
-                      <h2 className="mt-1 font-display text-2xl font-semibold text-ink">
-                        {category.name}
-                      </h2>
-                    </div>
+                    <h2 className="font-display text-2xl font-semibold text-ink">
+                      {category.name}
+                    </h2>
                     <span className="text-xs text-muted">{category.items.length} món</span>
                   </div>
 

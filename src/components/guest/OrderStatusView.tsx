@@ -18,7 +18,7 @@ import { DrinkArt } from "@/components/DrinkArt";
 import { ItemNote } from "@/components/ItemNote";
 import { StatusBadge } from "@/components/StatusBadge";
 import { apiFetch } from "@/lib/client";
-import { STATUS_DOT, STATUS_LABEL, cn, formatDateTime, formatTime, formatOrderNo } from "@/lib/format";
+import { STATUS_LABEL, cn, formatDateTime, formatTime, formatOrderNo } from "@/lib/format";
 import type { PublicOrder } from "@/lib/public-order";
 import type { OrderStatus } from "@/lib/types";
 
@@ -91,8 +91,8 @@ export function OrderStatusView({ token }: { token: string }) {
           <div className="flex justify-center">
             <Brand compact />
           </div>
-          <div className="mx-auto mt-8 grid size-14 place-items-center rounded-full bg-red-50 text-red-600">
-            <Coffee className="size-6" />
+          <div className="mx-auto mt-8 text-red-600">
+            <Coffee className="size-8" />
           </div>
           <h1 className="mt-5 font-display text-3xl font-semibold text-ink">
             Không tìm thấy đơn
@@ -133,7 +133,7 @@ export function OrderStatusView({ token }: { token: string }) {
       <main className="mx-auto max-w-4xl px-5 sm:px-8">
         <div className="fade-up mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-terracotta-dark">
+            <p className="text-sm font-semibold text-terracotta-dark">
               Theo dõi đơn nước
             </p>
             <h1 className="mt-1.5 font-display text-4xl font-semibold leading-tight text-ink sm:text-5xl">
@@ -167,7 +167,7 @@ export function OrderStatusView({ token }: { token: string }) {
             <div className="relative">
               <div className="absolute left-5 right-5 top-5 h-1 rounded-full bg-line sm:left-9 sm:right-9" />
               <div
-                className="absolute left-5 top-5 h-1 rounded-full bg-sage transition-all duration-500 sm:left-9"
+                className="absolute left-5 top-5 h-1 rounded-full bg-sage transition-[width] duration-500 sm:left-9"
                 style={{
                   width: `calc((100% - 2.5rem) * ${stage / (STEPS.length - 1)})`,
                 }}
@@ -205,12 +205,6 @@ export function OrderStatusView({ token }: { token: string }) {
                       <span className="mt-0.5 hidden text-xs leading-tight text-muted sm:block">
                         {step.note}
                       </span>
-                      <span
-                        className={cn(
-                          "mt-1 size-1.5 rounded-full sm:hidden",
-                          current ? STATUS_DOT[step.status] : "bg-transparent",
-                        )}
-                      />
                     </li>
                   );
                 })}
@@ -220,7 +214,7 @@ export function OrderStatusView({ token }: { token: string }) {
 
           <div className="grid gap-6 p-5 sm:grid-cols-[1.1fr_0.9fr] sm:p-7">
             <div>
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-muted">
+              <div className="flex items-center gap-2 text-xs font-semibold text-muted">
                 <UtensilsCrossed className="size-3.5 text-terracotta-dark" />
                 Món đã đặt
               </div>
@@ -256,7 +250,7 @@ export function OrderStatusView({ token }: { token: string }) {
 
             <div className="space-y-3">
               <div className="rounded-2xl border border-line/80 bg-cream/50 p-4">
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">
+                <p className="text-xs font-semibold text-muted">
                   Thông tin nhận nước
                 </p>
                 <dl className="mt-2 space-y-2 text-sm">

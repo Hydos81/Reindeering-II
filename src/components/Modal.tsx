@@ -105,7 +105,7 @@ export function Modal({
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={cn(
-          "pop-in relative max-h-[92dvh] w-full overflow-hidden rounded-t-[1.75rem] border border-line bg-paper shadow-2xl outline-none sm:rounded-[1.75rem]",
+          "pop-in relative max-h-[92dvh] w-full overflow-hidden rounded-t-[1.75rem] border border-line bg-paper shadow-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta/50 focus-visible:ring-offset-2 focus-visible:ring-offset-paper sm:rounded-[1.75rem]",
           size === "sm" && "sm:max-w-md",
           size === "md" && "sm:max-w-xl",
           size === "lg" && "sm:max-w-3xl",

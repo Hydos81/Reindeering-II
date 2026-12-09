@@ -49,14 +49,14 @@ export function LoginForm({ showHint }: { showHint: boolean }) {
           </span>
           <div>
             <p className="font-display text-xl font-semibold">{EVENT_NAME}</p>
-            <p className="text-xs uppercase tracking-[0.18em] text-cream/50">
+            <p className="text-xs text-cream/50">
               Trang quản trị
             </p>
           </div>
         </div>
 
         <div className="relative max-w-md">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-gold/80">
+          <p className="text-sm font-semibold text-gold/80">
             Ban tổ chức
           </p>
           <h1 className="mt-3 font-display text-5xl font-semibold leading-[1.02]">
@@ -88,7 +88,7 @@ export function LoginForm({ showHint }: { showHint: boolean }) {
               <p className="font-display text-lg font-semibold leading-tight text-ink">
                 {EVENT_NAME}
               </p>
-              <p className="text-xs uppercase tracking-[0.16em] text-muted">
+              <p className="text-xs text-muted">
                 Trang quản trị
               </p>
             </div>

@@ -178,7 +178,6 @@ export function OrdersAdmin() {
         actions={
           <>
             <span className="hidden items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-2 text-xs font-semibold text-muted sm:inline-flex">
-              <span className="size-1.5 animate-pulse rounded-full bg-sage" />
               {lastUpdated
                 ? `Cập nhật ${formatTime(lastUpdated.toISOString())}`
                 : "Đang kết nối…"}
@@ -276,7 +275,7 @@ export function OrdersAdmin() {
                     key={order.id}
                     className={cn(
                       "relative overflow-hidden rounded-2xl border bg-paper transition",
-                      order.status === "new" && "border-amber-200/80 shadow-[0_18px_42px_-36px_rgba(180,83,9,0.55)]",
+                      order.status === "new" && "border-amber-200/80",
                       order.status === "done" && "border-sky-200/80",
                       order.status === "delivered" && "border-line/80 opacity-80",
                     )}

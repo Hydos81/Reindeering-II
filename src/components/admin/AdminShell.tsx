@@ -76,7 +76,7 @@ function SideContent({
       <div className="flex items-center justify-between px-5 pt-5">
         <Link href="/admin" onClick={close} className="min-w-0">
           <Brand light compact />
-          <span className="mt-2 block truncate text-xs font-bold uppercase tracking-[0.2em] text-gold/75">
+          <span className="mt-2 block truncate text-xs font-semibold text-gold/75">
             Bảng điều khiển
           </span>
         </Link>
@@ -138,7 +138,7 @@ function SideContent({
       </nav>
 
       <div className="m-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-gold/70">
+        <p className="text-xs font-semibold text-gold/70">
           Đang mở
         </p>
         <p className="mt-1 truncate text-xs font-semibold text-cream/80">

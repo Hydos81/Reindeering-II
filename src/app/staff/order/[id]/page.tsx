@@ -30,7 +30,7 @@ function ProblemCard({
         <div className="flex justify-center">
           <Brand compact />
         </div>
-        <div className="mx-auto mt-8 grid size-14 place-items-center rounded-full bg-red-50 text-red-600">
+        <div className="mx-auto mt-8 text-red-600">
           {icon}
         </div>
         <h1 className="mt-5 font-display text-3xl font-semibold text-ink">{title}</h1>

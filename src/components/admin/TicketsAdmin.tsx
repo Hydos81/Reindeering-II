@@ -367,7 +367,7 @@ export function TicketsAdmin() {
             )}
           </div>
           <div className="flex items-center gap-2">
-            <label htmlFor="ticket-filter" className="text-xs font-bold uppercase tracking-wide text-muted">
+            <label htmlFor="ticket-filter" className="text-xs font-semibold text-muted">
               Lọc
             </label>
             <select
@@ -462,7 +462,7 @@ export function TicketsAdmin() {
           <>
             <div className="hidden overflow-x-auto lg:block">
               <table className="w-full min-w-[720px] text-left text-sm">
-                <thead className="border-b border-line/60 bg-cream/50 text-xs font-bold uppercase tracking-[0.12em] text-muted">
+                <thead className="border-b border-line/60 bg-cream/50 text-xs font-semibold text-muted">
                   <tr>
                     <th className="w-10 px-3 py-2.5">
                       <input
@@ -750,7 +750,7 @@ function CheckInButton({
         onClick={onToggle}
         disabled={working !== null}
         className={cn(
-          "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-bold uppercase tracking-wide ring-1 ring-inset transition disabled:opacity-60",
+          "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold ring-1 ring-inset transition disabled:opacity-60",
           ticket.checkedInAt
             ? "bg-sage-soft text-sage ring-sage/20 hover:bg-sage/15"
             : "bg-cream text-muted ring-line hover:bg-gold-soft hover:text-coffee",
