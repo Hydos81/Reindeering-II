@@ -15,6 +15,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import { ItemNote } from "@/components/ItemNote";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Toast } from "@/components/Toast";
 import {
@@ -317,7 +318,7 @@ export function OrdersAdmin() {
 
                       <div className="mt-3 space-y-2 rounded-xl border border-line/70 bg-cream/40 p-2.5">
                         {order.items.map((item) => (
-                          <div key={item.id} className="flex flex-col gap-1 text-xs">
+                          <div key={item.id} className="flex flex-col gap-1.5 text-xs">
                             <div className="flex items-center justify-between gap-2">
                               <p className="min-w-0 truncate font-semibold text-ink">
                                 {item.quantity > 1 ? `${item.quantity}× ` : ""}
@@ -327,11 +328,7 @@ export function OrdersAdmin() {
                                 {item.ticketCode}
                               </span>
                             </div>
-                            {item.note && (
-                              <p className="ml-0 font-normal text-muted leading-snug break-words">
-                                Ghi chú: {item.note}
-                              </p>
-                            )}
+                            {item.note && <ItemNote note={item.note} />}
                           </div>
                         ))}
                       </div>

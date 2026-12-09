@@ -17,6 +17,7 @@ import {
   MapPin,
   Minus,
   Music2,
+  Pencil,
   Plus,
   Ticket,
   User,
@@ -24,6 +25,7 @@ import {
 } from "lucide-react";
 import { Brand } from "@/components/Brand";
 import { DrinkArt } from "@/components/DrinkArt";
+import { ItemNote } from "@/components/ItemNote";
 import { Modal } from "@/components/Modal";
 import { Toast } from "@/components/Toast";
 import type { NoticeTone } from "@/components/Toast";
@@ -789,19 +791,23 @@ export function GuestOrder() {
                     )}
                   </div>
                   {dish && (
-                    <input
-                      type="text"
-                      value={notes[ticket.code] ?? ""}
-                      onChange={(event) =>
-                        setNotes((current) => ({
-                          ...current,
-                          [ticket.code]: event.target.value.slice(0, 120),
-                        }))
-                      }
-                      maxLength={120}
-                      placeholder="Ghi chú cho món (ít đá, ít đường…)"
-                      className="mt-2 w-full rounded-xl border border-line bg-paper px-3 py-2 text-base text-ink outline-none transition placeholder:text-muted focus:border-terracotta/50"
-                    />
+                    <label className="mt-2 flex items-center gap-2 rounded-xl border border-line bg-paper px-3 py-2 transition focus-within:border-terracotta/60">
+                      <Pencil className="size-3.5 shrink-0 text-muted" aria-hidden="true" />
+                      <input
+                        type="text"
+                        value={notes[ticket.code] ?? ""}
+                        onChange={(event) =>
+                          setNotes((current) => ({
+                            ...current,
+                            [ticket.code]: event.target.value.slice(0, 120),
+                          }))
+                        }
+                        maxLength={120}
+                        placeholder="Ghi chú cho món (ít đá, ít đường…)"
+                        aria-label={`Ghi chú cho ${dish.name}`}
+                        className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted"
+                      />
+                    </label>
                   )}
                 </div>
               );
@@ -879,16 +885,14 @@ export function GuestOrder() {
                   {placed.items.map((item) => (
                     <div
                       key={item.ticketCode}
-                      className="flex items-center justify-between gap-3 text-sm"
+                      className="flex items-start justify-between gap-3 text-sm"
                     >
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold text-ink">
-                          {item.itemName}
-                          {item.note ? (
-                            <span className="font-normal text-muted"> ({item.note})</span>
-                          ) : null}
-                        </p>
-                        <p className="font-mono text-xs text-muted">{item.ticketCode}</p>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-ink">{item.itemName}</p>
+                        {item.note ? (
+                          <ItemNote note={item.note} className="mt-1" size="sm" />
+                        ) : null}
+                        <p className="mt-1 font-mono text-xs text-muted">{item.ticketCode}</p>
                       </div>
                       <span className="shrink-0 rounded-full bg-paper px-2 py-0.5 text-xs font-bold text-muted ring-1 ring-line">
                         ×{item.quantity}

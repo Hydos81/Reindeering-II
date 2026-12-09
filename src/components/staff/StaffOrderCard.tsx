@@ -13,6 +13,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import { Brand } from "@/components/Brand";
+import { ItemNote } from "@/components/ItemNote";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Toast } from "@/components/Toast";
 import type { NoticeTone } from "@/components/Toast";
@@ -253,11 +254,9 @@ export function StaffOrderCard({
                           {item.itemName}
                         </p>
                         {item.note ? (
-                          <p className="mt-0.5 text-xs font-normal leading-snug text-muted">
-                            Ghi chú: {item.note}
-                          </p>
+                          <ItemNote note={item.note} className="mt-1.5" size="sm" />
                         ) : null}
-                        <p className="mt-0.5 font-mono text-xs text-muted">
+                        <p className="mt-1 font-mono text-xs text-muted">
                           Vé {item.ticketCode}
                         </p>
                       </div>

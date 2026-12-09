@@ -15,6 +15,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { Brand } from "@/components/Brand";
 import { DrinkArt } from "@/components/DrinkArt";
+import { ItemNote } from "@/components/ItemNote";
 import { StatusBadge } from "@/components/StatusBadge";
 import { apiFetch } from "@/lib/client";
 import { STATUS_DOT, STATUS_LABEL, cn, formatDateTime, formatTime, formatOrderNo } from "@/lib/format";
@@ -239,11 +240,9 @@ export function OrderStatusView({ token }: { token: string }) {
                         {item.itemName}
                       </p>
                       {item.note ? (
-                        <p className="mt-0.5 text-xs font-normal leading-snug text-muted">
-                          Ghi chú: {item.note}
-                        </p>
+                        <ItemNote note={item.note} className="mt-1" size="sm" />
                       ) : null}
-                      <p className="mt-0.5 font-mono text-xs text-muted">
+                      <p className="mt-1 font-mono text-xs text-muted">
                         Vé {item.ticketCode}
                       </p>
                     </div>
