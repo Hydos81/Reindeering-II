@@ -98,9 +98,9 @@ export function PreEventMenu({ categories }: { categories: CategoryWithItems[] }
                     {category.items.map((item) => (
                       <article
                         key={item.id}
-                        className="overflow-hidden rounded-3xl border border-line bg-paper"
+                        className="flex flex-col h-full overflow-hidden rounded-3xl border border-line bg-paper shadow-sm transition hover:border-terracotta/30"
                       >
-                        <div className="relative aspect-[16/9] overflow-hidden">
+                        <div className="relative aspect-[16/9] shrink-0 overflow-hidden">
                           {item.imageUrl ? (
                             <img
                               src={item.imageUrl}
@@ -113,12 +113,12 @@ export function PreEventMenu({ categories }: { categories: CategoryWithItems[] }
                           )}
                           <div className="absolute inset-0 bg-gradient-to-t from-coffee/20 via-transparent to-transparent" />
                         </div>
-                        <div className="p-4">
+                        <div className="flex flex-1 flex-col p-4">
                           <h3 className="font-display text-xl font-semibold leading-tight text-ink">
                             {item.name}
                           </h3>
                           {item.description ? (
-                            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">
+                            <p className="mt-1.5 text-xs leading-relaxed text-muted break-words">
                               {item.description}
                             </p>
                           ) : null}

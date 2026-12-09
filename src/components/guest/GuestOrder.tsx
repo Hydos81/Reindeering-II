@@ -606,7 +606,7 @@ export function GuestOrder() {
                         disabled={expired}
                         onClick={() => pickDish(item)}
                         className={cn(
-                          "group overflow-hidden rounded-3xl border bg-paper text-left transition duration-200",
+                          "group flex flex-col h-full overflow-hidden rounded-3xl border bg-paper text-left transition duration-200",
                           selectedHere
                             ? "border-terracotta shadow-[0_24px_60px_-32px_rgba(197,107,69,0.75)] ring-2 ring-terracotta/20"
                             : "border-line hover:-translate-y-0.5 hover:border-terracotta/30 hover:shadow-[0_24px_50px_-36px_rgba(74,52,40,0.45)]",
@@ -618,7 +618,7 @@ export function GuestOrder() {
                             {item.name}
                           </h3>
                         </div>
-                        <div className="relative aspect-[16/9] overflow-hidden">
+                        <div className="relative aspect-[16/9] shrink-0 overflow-hidden">
                           {item.imageUrl ? (
                             <img
                               src={item.imageUrl}
@@ -653,12 +653,12 @@ export function GuestOrder() {
                             </div>
                           )}
                         </div>
-                        <div className="p-4">
-                          {item.description && (
-                            <p className="mt-0 line-clamp-2 text-xs leading-relaxed text-muted">
+                        <div className="flex flex-1 flex-col justify-between p-4">
+                          {item.description ? (
+                            <p className="text-xs leading-relaxed text-muted break-words">
                               {item.description}
                             </p>
-                          )}
+                          ) : <div />}
                           <div className="mt-3 flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold text-muted">
                               {selectedHere ? "Đang chọn cho vé này" : "Chạm để chọn"}
