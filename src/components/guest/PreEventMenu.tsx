@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import { Coffee, MapPin, Music2 } from "lucide-react";
+import { Coffee, MapPin } from "lucide-react";
 import { Brand } from "@/components/Brand";
 import { DrinkArt } from "@/components/DrinkArt";
 import { EVENT_NAME, EVENT_VENUE } from "@/lib/config";
@@ -16,14 +16,8 @@ export function PreEventMenu({ categories }: { categories: CategoryWithItems[] }
   return (
     <div className="min-h-dvh pb-16">
       <header className="sticky top-0 z-30 border-b border-line/70 bg-cream/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="min-w-0 flex-1">
-            <Brand compact />
-          </div>
-          <span className="hidden max-w-[52vw] shrink-0 items-center gap-1.5 truncate rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-semibold text-coffee sm:inline-flex">
-            <Music2 className="size-3.5 shrink-0 text-terracotta-dark" />
-            <span className="truncate">{EVENT_NAME}</span>
-          </span>
+        <div className="mx-auto flex max-w-6xl items-center px-4 py-3 sm:px-6">
+          <Brand compact />
         </div>
       </header>
 

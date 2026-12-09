@@ -16,7 +16,6 @@ import {
   Loader2,
   MapPin,
   Minus,
-  Music2,
   Pencil,
   Plus,
   Ticket,
@@ -923,65 +922,21 @@ export function GuestOrder() {
   return (
     <div className="min-h-dvh">
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
-        <Brand />
+        <Brand compact />
       </header>
 
       <main className="mx-auto grid max-w-6xl gap-10 px-5 pb-16 pt-4 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14 lg:pt-8">
         <section className="fade-up">
-          <div className="inline-flex items-center gap-2 rounded-full border border-terracotta/20 bg-terracotta/5 px-3 py-1.5 text-xs font-semibold text-terracotta-dark">
-            <Music2 className="size-3.5" />
-            Reindeering II · Giao thời
-          </div>
-          <h1 className="mt-5 max-w-xl font-display text-[3.35rem] font-semibold leading-[0.98] tracking-tight text-ink sm:text-6xl lg:text-[4.4rem]">
-            Một tấm vé,
+          <h1 className="max-w-xl font-display text-[3rem] font-semibold leading-[1.02] tracking-tight text-ink sm:text-[3.6rem] lg:text-[4.2rem]">
+            Chào mừng bạn đến với đêm nhạc
             <br />
-            <em className="text-terracotta-dark">một ly nước,</em>
-            <br />
-            một tấm lòng.
+            <em className="italic text-terracotta-dark">Reindeering II: Giao thời.</em>
           </h1>
           <p className="mt-5 max-w-md text-sm leading-relaxed text-muted sm:text-base">
-            Chào mừng bạn đến với đêm nhạc. Nhập mã vé để chọn món nước —
-            phần nước đã nằm trong vé của bạn.
+            Vui lòng nhập thông tin vé của bạn để bắt đầu chọn món nước.
+            Nước sẽ được phục vụ trực tiếp tại chỗ ngồi của bạn.
           </p>
 
-          <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-muted">
-            <span className="flex items-center gap-1.5">
-              <MapPin className="size-3.5 text-terracotta-dark" />
-              {EVENT_VENUE}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Coffee className="size-3.5 text-terracotta-dark" />
-              Mỗi vé · một món
-            </span>
-          </div>
-
-          <div className="relative mt-10 hidden max-w-md lg:block">
-            <div className="absolute -left-4 -top-6 size-24 rounded-full border border-gold/30" />
-            <div className="float-slow absolute -right-2 top-2 grid size-16 place-items-center rounded-2xl border border-line bg-paper text-3xl shadow-lg">
-              🎶
-            </div>
-            <div className="relative overflow-hidden rounded-3xl border border-line bg-coffee p-5 text-cream shadow-[0_30px_80px_-44px_rgba(42,28,21,0.9)]">
-              <div className="absolute -right-10 -top-10 size-36 rounded-full bg-terracotta/30 blur-2xl" />
-              <div className="relative flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-xs font-semibold text-gold-soft/70">
-                    Tấm vé của bạn
-                  </p>
-                  <p className="mt-2 font-display text-2xl font-semibold leading-tight">
-                    Có mã vé trong tay?
-                  </p>
-                  <p className="mt-2 max-w-[15rem] text-xs leading-relaxed text-cream/60">
-                    Mỗi mã chỉ dùng được một lần và cần được check-in tại cửa.
-                  </p>
-                </div>
-                <Ticket className="size-8 shrink-0 text-gold" strokeWidth={1.4} />
-              </div>
-              <div className="relative mt-5 flex items-center gap-2 border-t border-dashed border-cream/20 pt-4 text-xs text-cream/55">
-                <Heart className="size-3.5 text-terracotta-dark" />
-                Nước được phục vụ tại chỗ ngồi
-              </div>
-            </div>
-          </div>
         </section>
 
         <section className="fade-up fade-up-delay-1">
