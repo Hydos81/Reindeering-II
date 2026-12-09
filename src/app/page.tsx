@@ -3,15 +3,24 @@ import { redirect } from "next/navigation";
 import { GuestOrder } from "@/components/guest/GuestOrder";
 import { PreEventMenu } from "@/components/guest/PreEventMenu";
 import { isAdminAuthenticated } from "@/lib/auth";
+import { EVENT_NAME } from "@/lib/config";
 import { repo } from "@/lib/db";
 import { PRE_EVENT_MODE_KEY, parsePreEventMode } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Đặt nước theo vé",
-  description: "Nhập mã vé, chọn món nước và nhận tại chỗ ngồi của bạn.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const preEventMode = parsePreEventMode(await repo.getSetting(PRE_EVENT_MODE_KEY));
+
+  return {
+    title: {
+      absolute: preEventMode ? "Menu sự kiện Reindeering II" : EVENT_NAME,
+    },
+    description: preEventMode
+      ? "Thực đơn sự kiện Reindeering II — xem trước các món nước sẽ phục vụ."
+      : "Nhập mã vé, chọn món nước và nhận tại chỗ ngồi của bạn.",
+  };
+}
 
 type HomePageProps = {
   searchParams: Promise<{ view?: string | string[] }>;
