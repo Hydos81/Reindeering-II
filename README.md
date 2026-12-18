@@ -288,6 +288,11 @@ Toàn bộ truy cập dữ liệu diễn ra ở server bằng service role key. 
 | `/api/admin/push/*` | Đăng ký, huỷ đăng ký và gửi thông báo thử. |
 | `GET /api/staff/order/[id]` | Thẻ đơn cho nhân sự; yêu cầu token ký trong link. |
 | `POST /api/staff/order/[id]/status` | Cập nhật trạng thái đơn bằng token nhân sự. |
+| `POST /api/integrations/checkin` | Nhận mã vé đã check-in từ Google Sheet (`x-sheets-secret` = `SHEETS_WEBHOOK_SECRET`). |
+
+### Đồng bộ check-in từ Google Sheet
+
+Apps Script mẫu nằm ở `scripts/google-apps-script/checkin-sync.gs`: chỉ đọc sheet `2.DATA_CHECKIN`, đổi cột "VỊ TRÍ GHẾ" dạng `GIAO THỜI - 01` thành `RDR-1`, rồi gửi các dòng "ĐÃ CHECK-IN" lên web. Cài Script properties `CHECKIN_WEBHOOK_URL` (`https://<domain>/api/integrations/checkin`) và `CHECKIN_WEBHOOK_SECRET` (trùng `SHEETS_WEBHOOK_SECRET`), chạy `previewCheckin()`, `syncCheckinToWeb()` rồi `setupCheckinTrigger()` để tự đồng bộ mỗi phút.
 
 ## Kiểm tra & triển khai
 
