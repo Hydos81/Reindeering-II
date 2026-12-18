@@ -15,13 +15,14 @@
  *    3. Web tự bỏ qua mã đã check-in trước đó → chạy lại nhiều lần vẫn an toàn.
  *
  *  CÀI ĐẶT (làm 1 lần):
- *    - Mở sheet → Tiện ích mở rộng (Extensions) → Apps Script.
- *    - Dán toàn bộ file này vào Code.gs.
+ *    - Tạo Apps Script (gắn với sheet hoặc dự án độc lập) rồi dán file này vào Code.gs.
  *    - Project Settings (⚙) → Script properties → thêm:
+ *        CHECKIN_SPREADSHEET_ID = <ID bảng tính> (chỉ cần khi dùng script độc lập)
  *        CHECKIN_WEBHOOK_URL    = https://<domain-web>/api/integrations/checkin
  *        CHECKIN_WEBHOOK_SECRET = <đúng bằng biến SHEETS_WEBHOOK_SECRET trên web>
  *      (Hoặc ghi trực tiếp vào CONFIG bên dưới, nhưng nên dùng Script properties.)
  *    - Chạy hàm `previewCheckin()` để xem trước mã vé đọc được (không gửi gì).
+ *    - Chạy hàm `testWebhookConnection()` để kiểm tra URL + secret (không đổi dữ liệu).
  *    - Chạy hàm `syncCheckinToWeb()` để đồng bộ thử.
  *    - Chạy hàm `setupCheckinTrigger()` một lần để tự đồng bộ mỗi phút.
  * ============================================================================
@@ -48,7 +49,8 @@ var CONFIG = {
 
   // Tên Script properties được ưu tiên đọc.
   PROP_URL: "CHECKIN_WEBHOOK_URL",
-  PROP_SECRET: "CHECKIN_WEBHOOK_SECRET"
+  PROP_SECRET: "CHECKIN_WEBHOOK_SECRET",
+  PROP_SPREADSHEET_ID: "CHECKIN_SPREADSHEET_ID"
 };
 
 /**
@@ -124,8 +126,9 @@ function getWebhookSecret_() {
 }
 
 function openTargetSheet_() {
-  var ss = CONFIG.SPREADSHEET_ID
-    ? SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID)
+  var spreadsheetId = getSetting_(CONFIG.PROP_SPREADSHEET_ID, "", CONFIG.SPREADSHEET_ID);
+  var ss = spreadsheetId
+    ? SpreadsheetApp.openById(spreadsheetId)
     : SpreadsheetApp.getActiveSpreadsheet();
   if (!ss) {
     throw new Error(
@@ -379,6 +382,21 @@ function setupCheckinTrigger() {
   }
   ScriptApp.newTrigger("syncCheckinToWeb").timeBased().everyMinutes(1).create();
   console.log("Đã bật đồng bộ check-in tự động mỗi 1 phút.");
+}
+
+/**
+ * Kiểm tra kết nối tới web mà không thay đổi dữ liệu thật.
+ * Gửi một mã không tồn tại ("RDR-999999"); web trả ok + notFound nghĩa là
+ * URL và secret đã đúng.
+ */
+function testWebhookConnection() {
+  var url = getWebhookUrl_();
+  var secret = getWebhookSecret_();
+  if (!url) throw new Error("Chưa cấu hình CHECKIN_WEBHOOK_URL.");
+  if (!secret) throw new Error("Chưa cấu hình CHECKIN_WEBHOOK_SECRET.");
+  var result = postCheckinBatch_(url, secret, ["RDR-999999"]);
+  console.log("Kết nối web OK: " + JSON.stringify(result));
+  return result;
 }
 
 /**

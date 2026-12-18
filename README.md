@@ -292,7 +292,7 @@ Toàn bộ truy cập dữ liệu diễn ra ở server bằng service role key. 
 
 ### Đồng bộ check-in từ Google Sheet
 
-Apps Script mẫu nằm ở `scripts/google-apps-script/checkin-sync.gs`: chỉ đọc sheet `2.DATA_CHECKIN`, đổi cột "VỊ TRÍ GHẾ" dạng `GIAO THỜI - 01` thành `RDR-1`, rồi gửi các dòng "ĐÃ CHECK-IN" lên web. Cài Script properties `CHECKIN_WEBHOOK_URL` (`https://<domain>/api/integrations/checkin`) và `CHECKIN_WEBHOOK_SECRET` (trùng `SHEETS_WEBHOOK_SECRET`), chạy `previewCheckin()`, `syncCheckinToWeb()` rồi `setupCheckinTrigger()` để tự đồng bộ mỗi phút.
+Apps Script mẫu nằm ở `scripts/google-apps-script/checkin-sync.gs`: chỉ đọc sheet `2.DATA_CHECKIN`, đổi cột "VỊ TRÍ GHẾ" dạng `GIAO THỜI - 01` thành `RDR-1`, rồi gửi các dòng "ĐÃ CHECK-IN" lên web. Cài Script properties `CHECKIN_SPREADSHEET_ID` (ID bảng tính, nếu dùng script độc lập), `CHECKIN_WEBHOOK_URL` (`https://<domain>/api/integrations/checkin`) và `CHECKIN_WEBHOOK_SECRET` (trùng `SHEETS_WEBHOOK_SECRET`), chạy `previewCheckin()`, `testWebhookConnection()`, `syncCheckinToWeb()` rồi `setupCheckinTrigger()` để tự đồng bộ mỗi phút.
 
 ## Kiểm tra & triển khai
 
