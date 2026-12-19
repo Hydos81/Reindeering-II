@@ -1016,7 +1016,7 @@ export function GuestOrder() {
                                 }}
                                 value={code}
                                 onChange={(event) => changeCode(index, event.target.value)}
-                                placeholder={index === 0 ? "RDR-XXX hoặc GIAO THỜI XXX" : "Thêm mã vé"}
+                                placeholder={index === 0 ? "RDR-XXX" : "Thêm mã vé"}
                                 aria-label={`Mã vé ${index + 1}`}
                                 autoCapitalize="characters"
                                 spellCheck={false}
