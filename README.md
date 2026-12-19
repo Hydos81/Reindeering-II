@@ -32,6 +32,7 @@ Khách mở trang chủ và nhập:
 - Tên khách (2–80 ký tự).
 - Chỗ ngồi (tối đa 40 ký tự).
 - Một hoặc nhiều mã vé. Nút **Đặt nước cho mọi người** cho phép thêm tối đa 10 mã; các mã không được trùng nhau.
+- Mã vé nhập theo dạng web (`RDR-103`, `RDR-001`) hoặc theo mã trên vé giấy / sheet check-in (`GIAO THỜI 103`, `GIAO THỜI - 103`, `GIAO THỜI 01`); hệ thống tự đổi về mã web tương ứng (`RDR-103`, `RDR-1`).
 
 Trang có thể tự điền sẵn từ tham số URL: `?code=MA-VE`, `?codes=MA-1,MA-2` và `?seat=Ban-05`.
 

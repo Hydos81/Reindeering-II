@@ -35,7 +35,7 @@ import {
   cn,
   formatOrderNo,
   formatTime,
-  normalizeCode,
+  normalizeTicketCode,
 } from "@/lib/format";
 import type {
   CategoryWithItems,
@@ -172,7 +172,7 @@ export function GuestOrder() {
     void (async () => {
       const query = new URLSearchParams(window.location.search);
       const seatFromUrl = query.get("seat");
-      const singleCode = normalizeCode(query.get("code") ?? "");
+      const singleCode = normalizeTicketCode(query.get("code") ?? "");
       const manyCodes = query.get("codes") ?? "";
 
       if (seatFromUrl) setSeat(seatFromUrl);
@@ -181,7 +181,7 @@ export function GuestOrder() {
       } else if (manyCodes) {
         const rows = manyCodes
           .split(",")
-          .map((value) => normalizeCode(value))
+          .map((value) => normalizeTicketCode(value))
           .filter(Boolean)
           .slice(0, 10);
         if (rows.length) setCodes(rows);
@@ -260,7 +260,7 @@ export function GuestOrder() {
     setFormError(null);
     setInvalid([]);
 
-    const cleanCodes = codes.map(normalizeCode).filter(Boolean);
+    const cleanCodes = codes.map(normalizeTicketCode).filter(Boolean);
     if (guestName.trim().length < 2) {
       setFormError("Bạn nhập giúp mình tên (ít nhất 2 ký tự) nhé.");
       return;
@@ -1004,7 +1004,7 @@ export function GuestOrder() {
                   </span>
                   <div className="space-y-2">
                     {codes.map((code, index) => {
-                      const reason = reasonsByCode.get(normalizeCode(code));
+                      const reason = reasonsByCode.get(normalizeTicketCode(code));
                       return (
                         <div key={index}>
                           <div className="flex items-center gap-2">
@@ -1016,7 +1016,7 @@ export function GuestOrder() {
                                 }}
                                 value={code}
                                 onChange={(event) => changeCode(index, event.target.value)}
-                                placeholder={index === 0 ? "RDR-XXX" : "Thêm mã vé"}
+                                placeholder={index === 0 ? "RDR-XXX hoặc GIAO THỜI XXX" : "Thêm mã vé"}
                                 aria-label={`Mã vé ${index + 1}`}
                                 autoCapitalize="characters"
                                 spellCheck={false}
@@ -1059,7 +1059,7 @@ export function GuestOrder() {
                     Đặt nước cho mọi người
                   </button>
                   <p className="mt-1 pl-0.5 text-xs leading-relaxed text-muted">
-                    Thêm mã vé nếu đặt cho nhiều người cùng lúc. Tối đa 10 vé, mỗi vé một món.
+                    Nhập mã vé RDR-XXX hoặc mã trên vé giấy (VD: GIAO THỜI 103). Thêm mã vé nếu đặt cho nhiều người cùng lúc. Tối đa 10 vé, mỗi vé một món.
                   </p>
                 </div>
 

@@ -2,44 +2,10 @@ import { NextResponse } from "next/server";
 import { apiError, badRequest, tooMany } from "@/lib/api";
 import { safeCompare, sheetsSecret } from "@/lib/auth";
 import { repo } from "@/lib/db";
-import { normalizeCode } from "@/lib/format";
+import { normalizeTicketCode } from "@/lib/format";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 const MAX_CODES = 1000;
-
-/**
- * Chuẩn hoá giá trị từ sheet check-in (cột "VỊ TRÍ GHẾ" dạng
- * "GIAO THỜI - 01" hoặc mã web "RDR-1"/"RDR-001") về mã vé của web: "RDR-1".
- */
-function toWebTicketCode(raw: unknown): { code: string; raw: string } {
-  if (typeof raw !== "string" && typeof raw !== "number") {
-    return { code: "", raw: String(raw ?? "") };
-  }
-  const text = String(raw).trim();
-  if (!text) return { code: "", raw: "" };
-
-  const folded = text
-    .replace(/[đĐ]/g, "d")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toUpperCase()
-    .replace(/\s+/g, " ");
-
-  const match = folded
-    .replace(/\s+/g, " ")
-    .trim()
-    .match(/^(?:GIAO\s*THOI|RDR)\s*[-–—_.:]?\s*0*(\d{1,6})$/);
-  const numeric = match ? null : folded.match(/^0*(\d{1,6})$/);
-  const digits = match?.[1] ?? numeric?.[1];
-  if (digits !== undefined) {
-    const number = Math.trunc(Number(digits));
-    if (Number.isFinite(number) && number >= 0) {
-      return { code: `RDR-${number}`, raw: text };
-    }
-  }
-
-  return { code: normalizeCode(text), raw: text };
-}
 
 type FailedRow = { code: string; error: string };
 
@@ -79,9 +45,13 @@ export async function POST(request: Request) {
     const ignored: string[] = [];
     const seen = new Set<string>();
     for (const entry of payload.codes) {
-      const { code, raw } = toWebTicketCode(entry);
+      const code = normalizeTicketCode(entry);
       if (!code || code.length < 3) {
-        ignored.push(raw || String(entry ?? ""));
+        ignored.push(
+          typeof entry === "string" || typeof entry === "number"
+            ? String(entry).trim()
+            : String(entry ?? ""),
+        );
         continue;
       }
       if (seen.has(code)) continue;

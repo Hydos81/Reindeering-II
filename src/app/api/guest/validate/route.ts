@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { apiError, badRequest, tooMany } from "@/lib/api";
 import { RESERVATION_MINUTES } from "@/lib/config";
 import { repo } from "@/lib/db";
-import { normalizeCode } from "@/lib/format";
+import { normalizeTicketCode } from "@/lib/format";
 import { newToken } from "@/lib/ids";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
@@ -34,9 +34,7 @@ export async function POST(request: Request) {
 
     const submitted = Array.isArray(payload.codes) ? payload.codes : [];
     const codes = submitted
-      .map((entry) =>
-        normalizeCode(typeof entry === "string" ? entry : String(entry ?? "")),
-      )
+      .map((entry) => normalizeTicketCode(entry))
       .filter((code) => code.length > 0);
 
     if (codes.length === 0) return badRequest("Vui lòng nhập ít nhất một mã vé.");

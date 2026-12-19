@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { compareTicketNo, formatTicketNo, normalizeCode } from "../format";
+import { compareTicketNo, formatTicketNo, normalizeTicketCode } from "../format";
 import { newId, newToken, nowIso } from "../ids";
 import type {
   Category,
@@ -159,7 +159,7 @@ export const supabaseRepo: Repo = {
   },
 
   async getTicketsByCodes(codes) {
-    return ticketsByCodes([...new Set(codes.map(normalizeCode))]);
+    return ticketsByCodes([...new Set(codes.map(normalizeTicketCode))]);
   },
 
   async generateTickets(quantity) {
@@ -300,7 +300,7 @@ export const supabaseRepo: Repo = {
   },
 
   async reserveTickets(codes, token, ttlMinutes): Promise<ReserveResult> {
-    const normalized = codes.map(normalizeCode);
+    const normalized = codes.map(normalizeTicketCode);
     const { data, error } = await supabaseAdmin().rpc("reserve_tickets", {
       p_codes: normalized, p_token: token, p_ttl_minutes: ttlMinutes,
     });
@@ -339,7 +339,7 @@ export const supabaseRepo: Repo = {
       p_seat: input.seat,
       p_token: input.reservationToken,
       p_items: input.items.map((item) => ({
-        code: normalizeCode(item.code),
+        code: normalizeTicketCode(item.code),
         menuItemId: item.menuItemId,
         note: item.note?.trim() || null,
       })),

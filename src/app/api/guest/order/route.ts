@@ -3,7 +3,7 @@ import { apiError, badRequest, tooMany } from "@/lib/api";
 import { baseUrlFromRequest } from "@/lib/auth";
 import { RESERVATION_MINUTES } from "@/lib/config";
 import { repo } from "@/lib/db";
-import { normalizeCode } from "@/lib/format";
+import { normalizeTicketCode } from "@/lib/format";
 import { sendNewOrderPush } from "@/lib/push";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
@@ -51,9 +51,7 @@ export async function POST(request: Request) {
     }
 
     const items = submitted.map((entry) => ({
-      code: normalizeCode(
-        typeof entry?.code === "string" ? entry.code : String(entry?.code ?? ""),
-      ),
+      code: normalizeTicketCode(entry?.code),
       menuItemId:
         typeof entry?.menuItemId === "string" ? entry.menuItemId.trim() : "",
       note:

@@ -8,6 +8,35 @@ export function normalizeCode(code: string) {
   return code.trim().toUpperCase().replace(/\s+/g, "");
 }
 
+/**
+ * Chuẩn hoá mã vé khách nhập (hoặc giá trị từ sheet check-in) về mã vé của web.
+ * Chấp nhận các dạng:
+ *   "GIAO THỜI 103", "GIAO THỜI - 103", "giao thoi 103" → "RDR-103"
+ *   "GIAO THỜI 01" → "RDR-1", "RDR-001" → "RDR-1", "103" → "RDR-103"
+ * Mã không khớp quy ước RDR/GIAO THỜI được giữ nguyên dạng normalizeCode.
+ */
+export function normalizeTicketCode(raw: unknown): string {
+  if (typeof raw !== "string" && typeof raw !== "number") return "";
+  const text = String(raw).trim();
+  if (!text) return "";
+
+  const folded = text
+    .replace(/[đĐ]/g, "d")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const match = folded.match(/^(?:GIAO\s*THOI|RDR)\s*[-–—_.:]?\s*0*(\d{1,6})$/);
+  const digits = match?.[1] ?? folded.match(/^0*(\d{1,6})$/)?.[1];
+  if (digits !== undefined) {
+    return formatTicketNo(Number(digits));
+  }
+
+  return normalizeCode(text);
+}
+
 export function isValidCode(code: string) {
   return /^[A-Z0-9][A-Z0-9._-]{2,31}$/.test(normalizeCode(code));
 }

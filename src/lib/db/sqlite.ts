@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { compareTicketNo, formatTicketNo, normalizeCode } from "../format";
+import { compareTicketNo, formatTicketNo, normalizeTicketCode } from "../format";
 import { newId, newToken, nowIso } from "../ids";
 import type {
   Category,
@@ -223,7 +223,7 @@ function getOrderSync(id: string) {
   return row ? hydrateOrder(row) : null;
 }
 function ticketByCode(code: string) {
-  return one<TicketRow>("SELECT * FROM tickets WHERE code = ? COLLATE NOCASE", normalizeCode(code));
+  return one<TicketRow>("SELECT * FROM tickets WHERE code = ? COLLATE NOCASE", normalizeTicketCode(code));
 }
 function reservedTickets(token: string, ttlMinutes: number) {
   const cutoff = new Date(Date.now() - ttlMinutes * 60_000).toISOString();
@@ -264,7 +264,7 @@ export const sqliteRepo: Repo = {
   },
 
   async getTicketsByCodes(codes) {
-    const normalized = [...new Set(codes.map(normalizeCode))];
+    const normalized = [...new Set(codes.map(normalizeTicketCode))];
     if (normalized.length === 0) return [];
     const placeholders = normalized.map(() => "?").join(",");
     return all<TicketRow>(`SELECT * FROM tickets WHERE code IN (${placeholders})`, ...normalized).map(toTicket);
@@ -407,7 +407,7 @@ export const sqliteRepo: Repo = {
   async reserveTickets(codes, token, ttlMinutes): Promise<ReserveResult> {
     return transaction(() => {
       const cutoff = new Date(Date.now() - ttlMinutes * 60_000).toISOString();
-      const normalized = codes.map(normalizeCode);
+      const normalized = codes.map(normalizeTicketCode);
       const rows = new Map<string, TicketRow>();
       for (const code of normalized) {
         const row = ticketByCode(code);
@@ -463,7 +463,7 @@ export const sqliteRepo: Repo = {
 
       const itemByCode = new Map<string, { menuItemId: string; note: string | null }>();
       for (const item of input.items) {
-        const code = normalizeCode(item.code);
+        const code = normalizeTicketCode(item.code);
         if (itemByCode.has(code)) {
           return { ok: false as const, error: "INVALID_ITEMS" as const, message: "Mỗi mã vé chỉ được chọn một món." };
         }
