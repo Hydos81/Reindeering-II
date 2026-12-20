@@ -6,19 +6,19 @@ Trang khách: `/` · Quản trị: `/admin` · Theo dõi đơn: `/order/[token]`
 
 ## Tính năng chính
 
-- **Khách**: nhập tên, chỗ ngồi và tối đa 10 mã vé; xem menu theo nhóm; mỗi vé chọn đúng một món; theo dõi trạng thái đơn nước.
+- **Khách**: nhập tên, chỗ ngồi và tối đa 10 mã vé; xem và tìm món trong menu theo nhóm; mỗi vé chọn đúng một món; theo dõi trạng thái đơn nước.
 - **Check-in**: vé phải được nhân sự check-in trước khi đặt nước; mỗi vé một món; sau khi đặt, vé không dùng lại.
 - **Nhân sự**: mở liên kết được ký sẵn để xem đơn và cập nhật `Chờ làm → Đã xong món → Đã giao món`.
-- **Quản trị**: thống kê, tạo danh sách vé theo số lượng, check-in, CRUD thực đơn kèm ảnh, theo dõi đơn nước, cấu hình kết nối.
+- **Quản trị**: thống kê, tạo danh sách vé theo số lượng, check-in, CRUD thực đơn kèm tìm kiếm món, theo dõi đơn nước (chọn nhiều đơn để xong món/giao món hàng loạt), cấu hình kết nối.
 - **Thông báo đẩy**: thiết bị quản trị nhận thông báo khi có đơn nước mới, kể cả khi trình duyệt đang đóng; chạm vào thông báo mở thẳng thẻ đơn của nhân sự.
-- **Chế độ trước sự kiện**: bật từ trang quản trị để trang chủ chỉ hiển thị thực đơn tham khảo, chưa mở đặt nước.
-- **Hai chế độ dữ liệu**: SQLite cục bộ khi phát triển; Supabase Postgres + Storage khi chạy production.
+- **Chế độ trước sự kiện**: bật từ trang quản trị để trang chủ chỉ hiển thị thực đơn tham khảo (có tìm kiếm), chưa mở đặt nước.
+- **Hai chế độ dữ liệu**: SQLite cục bộ khi phát triển; Supabase Postgres khi chạy production.
 
 ## Công nghệ
 
 - Next.js 16 App Router, React 19, TypeScript
 - Tailwind CSS 4
-- Supabase Postgres + Storage (production) / `node:sqlite` (local)
+- Supabase Postgres (production) / `node:sqlite` (local)
 - Web Push với VAPID (`web-push` + service worker)
 
 ## Cách hoạt động
@@ -106,10 +106,7 @@ Trang **Thực đơn** (`/admin/menu`) cho phép:
 - Tạo, sửa, xoá **nhóm món**; đặt tên và thứ tự hiển thị.
 - Tạo, sửa, xoá **món nước**; chọn nhóm, tên, mô tả, thứ tự trong nhóm.
 - Bật/tắt **Đang bán**. Món tắt sẽ không hiện trong menu của khách.
-- Tải ảnh món từ máy hoặc dán URL ảnh.
-- Ảnh hỗ trợ JPG, PNG, WEBP, GIF, AVIF, tối đa 6MB.
-- Ảnh được lưu vào Supabase Storage (bucket `menu-images`) khi đã cấu hình, hoặc vào `public/uploads/` khi chạy local.
-- Trên Vercel bắt buộc cấu hình Supabase Storage để lưu ảnh.
+- Tìm món theo tên hoặc mô tả.
 - Xoá nhóm/món không làm thay đổi tên món trong các đơn nước đã ghi nhận.
 
 Thống kê nhanh: số nhóm món, tổng số món, đang bán, tạm ẩn.
@@ -122,6 +119,7 @@ Trang **Đơn nước** (`/admin/orders`):
 - Thống kê tổng đơn, chờ làm món, đã xong món, đã giao.
 - Tìm kiếm theo tên khách, chỗ ngồi, tên món, mã vé hoặc mã đơn.
 - Lọc theo trạng thái.
+- Chọn nhiều đơn bằng checkbox (hoặc chọn tất cả đơn đang hiển thị) để đánh dấu **Xong món** hoặc **Giao món** hàng loạt.
 - Mỗi thẻ đơn hiển thị mã đơn, giờ tạo, khách, chỗ ngồi, số vé, từng món kèm ghi chú và mã vé.
 
 Quy trình trạng thái:
@@ -189,10 +187,10 @@ Việc bật/tắt không ảnh hưởng tới dữ liệu thực đơn hay tran
 
 ### 9. Hai chế độ lưu trữ
 
-| Chế độ | Khi nào dùng | Dữ liệu | Ảnh menu |
-| --- | --- | --- | --- |
-| SQLite | Phát triển local, không cấu hình Supabase | `data/app.db` | `public/uploads/` |
-| Supabase | Production, đặc biệt trên Vercel | Postgres | Supabase Storage bucket `menu-images` |
+| Chế độ | Khi nào dùng | Dữ liệu |
+| --- | --- | --- |
+| SQLite | Phát triển local, không cấu hình Supabase | `data/app.db` |
+| Supabase | Production, đặc biệt trên Vercel | Postgres |
 
 Ứng dụng tự chuyển sang Supabase khi có đủ `NEXT_PUBLIC_SUPABASE_URL` và `SUPABASE_SERVICE_ROLE_KEY`.
 
@@ -227,8 +225,7 @@ copy .env.example .env.local
 ### Dữ liệu cục bộ
 
 - SQLite: `data/app.db`
-- Ảnh menu tải lên: `public/uploads/`
-- Sao lưu: dừng server rồi sao chép `data/app.db` (và `public/uploads` nếu dùng ảnh cục bộ).
+- Sao lưu: dừng server rồi sao chép `data/app.db`.
 
 ## Sử dụng nhanh
 
@@ -249,7 +246,6 @@ copy .env.example .env.local
 | `STAFF_ACTION_SECRET` | Production | Chuỗi bí mật ký link cập nhật đơn cho nhân sự, tối thiểu 16 ký tự. |
 | `NEXT_PUBLIC_SUPABASE_URL` | Production | URL project Supabase. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Production | Service role key — chỉ đặt trên server. |
-| `SUPABASE_STORAGE_BUCKET` | Không | Mặc định `menu-images`. |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Production | Khoá công khai VAPID cho Web Push. |
 | `VAPID_PRIVATE_KEY` | Production | Khoá bí mật VAPID — chỉ đặt trên server. |
 | `VAPID_SUBJECT` | Không | `mailto:` liên hệ của ban tổ chức. |
@@ -262,13 +258,13 @@ copy .env.example .env.local
 ## Supabase (production)
 
 1. Tạo project tại [supabase.com](https://supabase.com).
-2. Mở **SQL Editor**, dán và chạy toàn bộ `supabase/schema.sql`. File này tạo bảng, index, RLS, bucket `menu-images` và các hàm RPC nguyên tử.
+2. Mở **SQL Editor**, dán và chạy toàn bộ `supabase/schema.sql`. File này tạo bảng, index, RLS và các hàm RPC nguyên tử.
 3. Với project đã tạo trước bản có ghi chú món, chạy thêm `supabase/migrations/20261203090000_order_item_note.sql` để thêm cột `order_items.note` và cập nhật RPC `place_order`.
-4. Thêm vào môi trường:
+4. Với project đã tạo trước bản bỏ ảnh món, chạy thêm `supabase/migrations/20261220090000_cleanup_unused_objects.sql` để xoá cột ảnh và các hàm/sequence không còn dùng.
+5. Thêm vào môi trường:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `SUPABASE_SERVICE_ROLE_KEY`
-   - `SUPABASE_STORAGE_BUCKET=menu-images` (nếu dùng tên khác, sửa cả bucket trong SQL)
-5. Khởi động lại ứng dụng. Khi có đủ URL và service role key, ứng dụng tự chuyển từ SQLite sang Supabase.
+6. Khởi động lại ứng dụng. Khi có đủ URL và service role key, ứng dụng tự chuyển từ SQLite sang Supabase.
 
 Toàn bộ truy cập dữ liệu diễn ra ở server bằng service role key. RLS được bật và không tạo policy công khai. Không bao giờ để lộ service role key ra client.
 
@@ -284,7 +280,7 @@ Toàn bộ truy cập dữ liệu diễn ra ở server bằng service role key. 
 | `/api/admin/*` | Quản trị vé, menu, đơn, kết nối. Yêu cầu cookie admin. |
 | `POST /api/admin/tickets/generate` | Tạo danh sách vé theo số lượng, mã bắt đầu lại từ `RDR-001`. |
 | `POST /api/admin/tickets/bulk-actions` | Check-in, bỏ check-in, hoàn tác, xoá hàng loạt. |
-| `POST /api/admin/upload` | Tải ảnh món lên Supabase Storage hoặc máy chủ. |
+| `POST /api/admin/orders/bulk-actions` | Đánh dấu xong món / giao món hàng loạt. |
 | `GET/POST /api/admin/settings` | Đọc và đổi chế độ trước sự kiện. |
 | `/api/admin/push/*` | Đăng ký, huỷ đăng ký và gửi thông báo thử. |
 | `GET /api/staff/order/[id]` | Thẻ đơn cho nhân sự; yêu cầu token ký trong link. |
@@ -308,7 +304,7 @@ Production cần Supabase vì filesystem trên Vercel không bền vững. Đặ
 Sau khi deploy, kiểm tra lại:
 
 - Đăng nhập admin bằng `ADMIN_PASSWORD` mạnh.
-- Ảnh menu tải lên thành công vào Supabase Storage.
+- Tìm món trong menu khách và menu quản trị.
 - Bật thông báo đẩy trên thiết bị quản trị và gửi thử.
 - Tạo danh sách vé và thử chế độ trước sự kiện.
 - Check-in, đặt nước, xong món và giao món.
@@ -321,7 +317,6 @@ src/app/                 Trang khách, admin, nhân sự, API routes
 src/components/          UI khách, admin, nhân sự
 src/lib/db/              SQLite + Supabase repository
 src/lib/push.ts          Web Push thông báo
-src/lib/storage.ts       Lưu ảnh menu (Supabase Storage / local)
-supabase/schema.sql      Schema, RLS, RPC, bucket
+supabase/schema.sql      Schema, RLS, RPC
 scripts/seed.ts          Menu và vé demo
 ```

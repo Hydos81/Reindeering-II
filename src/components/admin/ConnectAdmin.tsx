@@ -5,12 +5,9 @@ import {
   Check,
   CheckCircle2,
   Clock3,
-  Cloud,
   Copy,
-  Database,
   Download,
   ExternalLink,
-  Image as ImageIcon,
   Loader2,
   QrCode,
   Send,
@@ -202,7 +199,6 @@ export function ConnectAdmin() {
     };
   }, []);
 
-  const storage = overview?.integrations.storage;
   const push = overview?.integrations.push;
   const isLocal = (value: string | undefined) =>
     Boolean(value?.includes("localhost") || value?.includes("127.0.0.1"));
@@ -326,7 +322,7 @@ export function ConnectAdmin() {
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Card className="rounded-2xl!" padded>
               <p className="flex items-center gap-2 text-xs font-semibold text-muted">
                 <Smartphone className="size-3.5 text-terracotta-dark" />
@@ -360,18 +356,6 @@ export function ConnectAdmin() {
                   label={preEventMode ? "Chỉ xem menu" : "Mở đặt nước"}
                 />
               </div>
-            </Card>
-            <Card className="rounded-2xl!" padded>
-              <p className="flex items-center gap-2 text-xs font-semibold text-muted">
-                <Cloud className="size-3.5 text-gold" />
-                Lưu trữ ảnh
-              </p>
-              <p className="mt-2 font-display text-lg font-semibold text-ink">
-                {storage?.supabaseConfigured ? "Supabase Storage" : "Máy chủ nội bộ"}
-              </p>
-              <p className="mt-1 truncate text-xs text-muted">
-                {storage?.bucket ? `Bucket: ${storage.bucket}` : "Chưa cấu hình bucket"}
-              </p>
             </Card>
           </div>
 
@@ -543,44 +527,6 @@ export function ConnectAdmin() {
           </Panel>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <Panel
-              icon={Cloud}
-              title="Lưu trữ ảnh menu"
-              description="Ảnh tải lên được lưu ở Supabase Storage hoặc trên máy chủ khi chạy local."
-            >
-              <div className="space-y-3 text-xs leading-relaxed text-muted">
-                <div className="flex items-start gap-2.5 rounded-xl border border-line bg-cream/40 p-3">
-                  <Database className="mt-0.5 size-4 shrink-0 text-terracotta-dark" />
-                  <div>
-                    <p className="font-bold text-coffee">
-                      {storage?.supabaseConfigured
-                        ? "Đang dùng Supabase Storage"
-                        : "Đang lưu trên máy chủ"}
-                    </p>
-                    <p className="mt-0.5">
-                      Bucket:{" "}
-                      <code className="font-mono">
-                        {storage?.bucket ?? "chưa cấu hình"}
-                      </code>
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-2.5">
-                  <ImageIcon className="mt-0.5 size-4 shrink-0 text-sage" />
-                  <p>
-                    Trên Vercel cần{" "}
-                    <code className="font-mono text-coffee">NEXT_PUBLIC_SUPABASE_URL</code>
-                    ,{" "}
-                    <code className="font-mono text-coffee">
-                      SUPABASE_SERVICE_ROLE_KEY
-                    </code>{" "}
-                    và bucket công khai{" "}
-                    <code className="font-mono text-coffee">menu-images</code>.
-                  </p>
-                </div>
-              </div>
-            </Panel>
-
             <Panel
               icon={QrCode}
               title="Mã QR trang khách"

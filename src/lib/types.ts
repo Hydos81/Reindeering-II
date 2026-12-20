@@ -34,7 +34,6 @@ export type MenuItem = {
   categoryId: string;
   name: string;
   description: string | null;
-  imageUrl: string | null;
   isAvailable: boolean;
   sortOrder: number;
   createdAt: string;
@@ -49,7 +48,6 @@ export type OrderItem = {
   ticketCode: string;
   menuItemId: string | null;
   itemName: string;
-  itemImageUrl: string | null;
   quantity: number;
   note: string | null;
 };

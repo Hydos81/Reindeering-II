@@ -33,7 +33,6 @@ export type Repo = {
     categoryId: string;
     name: string;
     description?: string | null;
-    imageUrl?: string | null;
     isAvailable?: boolean;
     sortOrder?: number;
   }): Promise<MenuItem>;
@@ -43,7 +42,6 @@ export type Repo = {
       categoryId?: string;
       name?: string;
       description?: string | null;
-      imageUrl?: string | null;
       isAvailable?: boolean;
       sortOrder?: number;
     },

@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   ClipboardList,
   Coffee,
-  Database,
   Link2,
   Loader2,
   MapPin,
@@ -337,17 +336,6 @@ export default function AdminIndexPage() {
               </span>
               <Badge tone={integrations?.push.configured ? "sage" : "gold"}>
                 {integrations?.push.configured ? `${integrations?.push.devices ?? 0} thiết bị` : "Chưa cấu hình"}
-              </Badge>
-            </div>
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-line/70 bg-cream/40 px-3 py-2.5">
-              <span className="flex items-center gap-2 text-xs font-semibold text-coffee">
-                <Database className="size-4 text-gold" />
-                Lưu trữ ảnh
-              </span>
-              <Badge tone={integrations?.storage.supabaseConfigured ? "sage" : "neutral"}>
-                {integrations?.storage.supabaseConfigured
-                  ? "Supabase"
-                  : "Máy chủ"}
               </Badge>
             </div>
           </div>

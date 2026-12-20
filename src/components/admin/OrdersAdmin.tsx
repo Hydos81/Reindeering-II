@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { ItemNote } from "@/components/ItemNote";
+import { Modal } from "@/components/Modal";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Toast } from "@/components/Toast";
 import {
@@ -32,6 +33,23 @@ import type { Order, OrderStatus } from "@/lib/types";
 type OrdersResponse = { ok: true; orders: Order[] };
 type Filter = "all" | OrderStatus;
 type Notice = { message: string; tone: "success" | "error" | "info" };
+type BulkAction = "done" | "delivered";
+
+const BULK_META: Record<
+  BulkAction,
+  { label: string; done: string; description: string }
+> = {
+  done: {
+    label: "Xong món hàng loạt",
+    done: "đã xong món",
+    description: "Các đơn đang chờ làm sẽ được đánh dấu đã xong món.",
+  },
+  delivered: {
+    label: "Giao món hàng loạt",
+    done: "đã giao",
+    description: "Các đơn đã xong món sẽ được đánh dấu đã giao. Đơn chưa xong món sẽ được bỏ qua.",
+  },
+};
 
 const FILTERS: Array<{ value: Filter; label: string }> = [
   { value: "all", label: "Tất cả" },
@@ -52,6 +70,9 @@ export function OrdersAdmin() {
   const [working, setWorking] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkAction, setBulkAction] = useState<BulkAction | null>(null);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSearch(searchInput.trim()), 250);
@@ -169,6 +190,74 @@ export function OrdersAdmin() {
       );
   }, [orders, filter, search]);
 
+  useEffect(() => {
+    // Keep batch selection scoped to the current search/filter.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSelected(new Set());
+  }, [search, filter]);
+
+  const visibleIds = useMemo(() => visible.map((order) => order.id), [visible]);
+  const allVisibleSelected =
+    visibleIds.length > 0 && visibleIds.every((id) => selected.has(id));
+
+  function toggleSelect(id: string) {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleSelectAll() {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (allVisibleSelected) {
+        visibleIds.forEach((id) => next.delete(id));
+      } else {
+        visibleIds.forEach((id) => next.add(id));
+      }
+      return next;
+    });
+  }
+
+  async function runBulk() {
+    if (!bulkAction) return;
+    const meta = BULK_META[bulkAction];
+    setBulkBusy(true);
+    try {
+      const result = await adminFetch<{
+        ok: true;
+        updated: number;
+        skipped: Array<{ code: string; reason: string }>;
+      }>("/api/admin/orders/bulk-actions", {
+        method: "POST",
+        body: JSON.stringify({ action: bulkAction, ids: [...selected] }),
+      });
+      const skippedText =
+        result.skipped.length > 0
+          ? ` Bỏ qua ${result.skipped.length} đơn: ${result.skipped
+              .slice(0, 3)
+              .map((row) => `${row.code} (${row.reason})`)
+              .join(", ")}${result.skipped.length > 3 ? "…" : ""}`
+          : "";
+      setNotice({
+        message: `${meta.done} ${result.updated} đơn.${skippedText}`,
+        tone: result.updated > 0 ? "success" : "error",
+      });
+      setBulkAction(null);
+      setSelected(new Set());
+      await load(true);
+    } catch (error) {
+      setNotice({
+        message: errorMessage(error, "Không thực hiện được thao tác hàng loạt."),
+        tone: "error",
+      });
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
   return (
     <div>
       <SectionTitle
@@ -248,6 +337,54 @@ export function OrdersAdmin() {
           </div>
         </div>
 
+        {visible.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 px-4 py-2.5 sm:px-5">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-muted">
+              <input
+                type="checkbox"
+                checked={allVisibleSelected}
+                onChange={toggleSelectAll}
+                aria-label="Chọn tất cả đơn đang hiển thị"
+                className="size-5 cursor-pointer rounded border-line accent-terracotta"
+              />
+              Chọn tất cả ({visible.length})
+            </label>
+            {selected.size > 0 && (
+              <button
+                type="button"
+                onClick={() => setSelected(new Set())}
+                className="rounded-full px-2.5 py-1 text-xs font-semibold text-muted transition hover:bg-cream hover:text-ink"
+              >
+                Bỏ chọn
+              </button>
+            )}
+          </div>
+        )}
+
+        {selected.size > 0 && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-terracotta/20 bg-terracotta/[0.06] px-4 py-2.5 sm:px-5">
+            <span className="mr-1 text-xs font-bold text-coffee">
+              Đã chọn {selected.size} đơn
+            </span>
+            <Button
+              size="sm"
+              onClick={() => setBulkAction("done")}
+              disabled={bulkBusy}
+            >
+              <CheckCircle2 className="size-3.5" />
+              Xong món
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => setBulkAction("delivered")}
+              disabled={bulkBusy}
+            >
+              <Truck className="size-3.5" />
+              Giao món
+            </Button>
+          </div>
+        )}
+
         <div className="p-4 sm:p-5">
           {loading && orders.length === 0 ? (
             <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted">
@@ -278,6 +415,7 @@ export function OrdersAdmin() {
                       order.status === "new" && "border-amber-200/80",
                       order.status === "done" && "border-sky-200/80",
                       order.status === "delivered" && "border-line/80 opacity-80",
+                      selected.has(order.id) && "ring-2 ring-terracotta/30",
                     )}
                   >
                     <div
@@ -291,6 +429,13 @@ export function OrdersAdmin() {
                     <div className="p-3.5 sm:p-4">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={selected.has(order.id)}
+                            onChange={() => toggleSelect(order.id)}
+                            aria-label={`Chọn đơn ${formatOrderNo(order.orderNo)}`}
+                            className="size-5 shrink-0 cursor-pointer rounded border-line accent-terracotta"
+                          />
                           <span className="font-mono text-sm font-bold text-ink">
                             {formatOrderNo(order.orderNo)}
                           </span>
@@ -394,6 +539,31 @@ export function OrdersAdmin() {
           )}
         </div>
       </Card>
+
+      <Modal
+        open={bulkAction !== null}
+        onClose={() => {
+          if (!bulkBusy) setBulkAction(null);
+        }}
+        title={bulkAction ? BULK_META[bulkAction].label : "Thao tác hàng loạt"}
+        description={bulkAction ? `${selected.size} đơn đang được chọn` : undefined}
+        size="sm"
+        footer={
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button onClick={() => setBulkAction(null)} disabled={bulkBusy}>
+              Huỷ
+            </Button>
+            <Button variant="primary" onClick={() => void runBulk()} disabled={bulkBusy}>
+              {bulkBusy && <Loader2 className="size-4 animate-spin" />}
+              Xác nhận
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-sm leading-relaxed text-muted">
+          {bulkAction ? BULK_META[bulkAction].description : ""}
+        </p>
+      </Modal>
 
       <Toast message={notice?.message ?? null} tone={notice?.tone} onClose={() => setNotice(null)} />
     </div>

@@ -29,7 +29,7 @@ type TicketRow = {
 type CategoryRow = { id: string; name: string; sort_order: number; created_at: string };
 type MenuRow = {
   id: string; category_id: string; name: string; description: string | null;
-  image_url: string | null; is_available: number; sort_order: number; created_at: string;
+  is_available: number; sort_order: number; created_at: string;
 };
 type OrderRow = {
   id: string; order_no: number; guest_name: string; seat: string; status: OrderStatus;
@@ -38,7 +38,7 @@ type OrderRow = {
 };
 type ItemRow = {
   id: string; order_id: string; ticket_id: string; ticket_code: string;
-  menu_item_id: string | null; item_name: string; item_image_url: string | null; quantity: number;
+  menu_item_id: string | null; item_name: string; quantity: number;
   note: string | null;
 };
 
@@ -63,7 +63,7 @@ function db() {
       created_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS menu_items (
       id TEXT PRIMARY KEY, category_id TEXT NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
-      name TEXT NOT NULL, description TEXT, image_url TEXT,
+      name TEXT NOT NULL, description TEXT,
       is_available INTEGER NOT NULL DEFAULT 1, sort_order INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS tickets (
@@ -79,7 +79,7 @@ function db() {
     CREATE TABLE IF NOT EXISTS order_items (
       id TEXT PRIMARY KEY, order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
       ticket_id TEXT NOT NULL UNIQUE, ticket_code TEXT NOT NULL, menu_item_id TEXT,
-      item_name TEXT NOT NULL, item_image_url TEXT, quantity INTEGER NOT NULL DEFAULT 1,
+      item_name TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 1,
       note TEXT, created_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS push_subscriptions (
@@ -197,7 +197,7 @@ const toCategory = (row: CategoryRow): Category => ({
 });
 const toMenuItem = (row: MenuRow): MenuItem => ({
   id: row.id, categoryId: row.category_id, name: row.name, description: row.description,
-  imageUrl: row.image_url, isAvailable: Boolean(row.is_available),
+  isAvailable: Boolean(row.is_available),
   sortOrder: row.sort_order, createdAt: row.created_at,
 });
 
@@ -206,7 +206,7 @@ function orderItems(orderId: string) {
     (row) => ({
       id: row.id, orderId: row.order_id, ticketId: row.ticket_id, ticketCode: row.ticket_code,
       menuItemId: row.menu_item_id, itemName: row.item_name,
-      itemImageUrl: row.item_image_url, quantity: row.quantity, note: row.note,
+      quantity: row.quantity, note: row.note,
     }),
   );
 }
@@ -376,10 +376,10 @@ export const sqliteRepo: Repo = {
     const id = newId();
     run(
       `INSERT INTO menu_items
-        (id, category_id, name, description, image_url, is_available, sort_order, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        (id, category_id, name, description, is_available, sort_order, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       id, input.categoryId, input.name.trim(), input.description?.trim() || null,
-      input.imageUrl?.trim() || null, input.isAvailable === false ? 0 : 1,
+      input.isAvailable === false ? 0 : 1,
       input.sortOrder ?? (max?.value || 0) + 1, nowIso(),
     );
     return toMenuItem(one<MenuRow>("SELECT * FROM menu_items WHERE id = ?", id)!);
@@ -389,11 +389,10 @@ export const sqliteRepo: Repo = {
     const existing = one<MenuRow>("SELECT * FROM menu_items WHERE id = ?", id);
     if (!existing) return null;
     run(
-      `UPDATE menu_items SET category_id = ?, name = ?, description = ?, image_url = ?,
+      `UPDATE menu_items SET category_id = ?, name = ?, description = ?,
          is_available = ?, sort_order = ? WHERE id = ?`,
       input.categoryId ?? existing.category_id, input.name?.trim() ?? existing.name,
       input.description !== undefined ? input.description?.trim() || null : existing.description,
-      input.imageUrl !== undefined ? input.imageUrl?.trim() || null : existing.image_url,
       input.isAvailable === undefined ? existing.is_available : input.isAvailable ? 1 : 0,
       input.sortOrder ?? existing.sort_order, id,
     );
@@ -506,10 +505,10 @@ export const sqliteRepo: Repo = {
         const menuRow = selected.get(entry.menuItemId)!;
         run(
           `INSERT INTO order_items
-            (id, order_id, ticket_id, ticket_code, menu_item_id, item_name, item_image_url,
+            (id, order_id, ticket_id, ticket_code, menu_item_id, item_name,
              quantity, note, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
-          newId(), orderId, ticket.id, ticket.code, menuRow.id, menuRow.name, menuRow.image_url,
+           VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+          newId(), orderId, ticket.id, ticket.code, menuRow.id, menuRow.name,
           entry.note, now,
         );
         const updated = run(

@@ -1,7 +1,8 @@
-/* eslint-disable @next/next/no-img-element */
-import { Coffee, MapPin } from "lucide-react";
+"use client";
+
+import { useMemo, useState } from "react";
+import { Coffee, MapPin, Search, X } from "lucide-react";
 import { Brand } from "@/components/Brand";
-import { DrinkArt } from "@/components/DrinkArt";
 import { EVENT_NAME, EVENT_VENUE } from "@/lib/config";
 import type { CategoryWithItems } from "@/lib/types";
 
@@ -10,8 +11,27 @@ import type { CategoryWithItems } from "@/lib/types";
  * no ordering controls — just the drinks the venue will serve.
  */
 export function PreEventMenu({ categories }: { categories: CategoryWithItems[] }) {
-  const sections = categories.filter((category) => category.items.length > 0);
+  const [search, setSearch] = useState("");
+  const sections = useMemo(
+    () => categories.filter((category) => category.items.length > 0),
+    [categories],
+  );
   const total = sections.reduce((sum, category) => sum + category.items.length, 0);
+
+  const query = search.trim().toLocaleLowerCase("vi");
+  const filteredSections = useMemo(() => {
+    if (!query) return sections;
+    return sections
+      .map((category) => ({
+        ...category,
+        items: category.items.filter((item) =>
+          `${item.name} ${item.description ?? ""}`
+            .toLocaleLowerCase("vi")
+            .includes(query),
+        ),
+      }))
+      .filter((category) => category.items.length > 0);
+  }, [sections, query]);
 
   return (
     <div className="min-h-dvh pb-16">
@@ -57,52 +77,80 @@ export function PreEventMenu({ categories }: { categories: CategoryWithItems[] }
           </div>
         ) : (
           <>
-            <div className="no-scrollbar sticky top-[64px] z-20 -mx-4 mt-7 flex gap-2 overflow-x-auto bg-cream/85 px-4 py-3 backdrop-blur-lg sm:top-[68px] sm:mx-0 sm:rounded-2xl sm:px-3">
-              {sections.map((category) => (
-                <a
-                  key={category.id}
-                  href={`#menu-${category.id}`}
-                  className="shrink-0 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-coffee transition hover:border-terracotta/40 hover:text-terracotta-dark"
-                >
-                  {category.name}
-                </a>
-              ))}
+            <div className="sticky top-[64px] z-20 -mx-4 mt-7 bg-cream/90 px-4 py-3 backdrop-blur-lg sm:top-[68px] sm:mx-0 sm:rounded-2xl sm:px-3">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
+                <input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Tìm món nước…"
+                  aria-label="Tìm món nước"
+                  className="h-11 w-full rounded-xl border border-line bg-paper pl-10 pr-10 text-base outline-none transition placeholder:text-muted focus:border-terracotta focus:ring-4 focus:ring-terracotta/10"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch("")}
+                    className="absolute right-2.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-cream-deep"
+                    aria-label="Xoá tìm kiếm"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                )}
+              </div>
+              {filteredSections.length > 0 && (
+                <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto">
+                  {filteredSections.map((category) => (
+                    <a
+                      key={category.id}
+                      href={`#menu-${category.id}`}
+                      className="shrink-0 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-coffee transition hover:border-terracotta/40 hover:text-terracotta-dark"
+                    >
+                      {category.name}
+                    </a>
+                  ))}
+                </div>
+              )}
             </div>
 
-            <div className="mt-6 space-y-12">
-              {sections.map((category) => (
-                <section
-                  key={category.id}
-                  id={`menu-${category.id}`}
-                  className="scroll-mt-40"
+            {filteredSections.length === 0 ? (
+              <div className="mt-6 rounded-3xl border border-dashed border-line bg-cream/40 px-5 py-14 text-center">
+                <Search className="mx-auto size-8 text-terracotta-dark" />
+                <p className="mt-3 font-display text-xl font-semibold text-ink">
+                  Không tìm thấy món phù hợp
+                </p>
+                <p className="mt-1 text-sm text-muted">
+                  Không có món nào khớp với “{search.trim()}”. Thử từ khoá khác hoặc xoá tìm kiếm.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className="mt-4 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-coffee transition hover:border-terracotta/40 hover:text-terracotta-dark"
                 >
-                  <div className="mb-4 flex items-end justify-between gap-4">
-                    <h2 className="font-display text-2xl font-semibold text-ink">
-                      {category.name}
-                    </h2>
-                    <span className="text-xs text-muted">{category.items.length} món</span>
-                  </div>
+                  Xoá tìm kiếm
+                </button>
+              </div>
+            ) : (
+              <div className="mt-6 space-y-12">
+                {filteredSections.map((category) => (
+                  <section
+                    key={category.id}
+                    id={`menu-${category.id}`}
+                    className="scroll-mt-52"
+                  >
+                    <div className="mb-4 flex items-end justify-between gap-4">
+                      <h2 className="font-display text-2xl font-semibold text-ink">
+                        {category.name}
+                      </h2>
+                      <span className="text-xs text-muted">{category.items.length} món</span>
+                    </div>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {category.items.map((item) => (
-                      <article
-                        key={item.id}
-                        className="flex flex-col h-full overflow-hidden rounded-3xl border border-line bg-paper shadow-sm transition hover:border-terracotta/30"
-                      >
-                        <div className="relative aspect-[16/9] shrink-0 overflow-hidden">
-                          {item.imageUrl ? (
-                            <img
-                              src={item.imageUrl}
-                              alt={item.name}
-                              loading="lazy"
-                              className="size-full object-cover"
-                            />
-                          ) : (
-                            <DrinkArt name={item.name} className="size-full" />
-                          )}
-                          <div className="absolute inset-0 bg-gradient-to-t from-coffee/20 via-transparent to-transparent" />
-                        </div>
-                        <div className="flex flex-1 flex-col p-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      {category.items.map((item) => (
+                        <article
+                          key={item.id}
+                          className="flex h-full flex-col rounded-3xl border border-line bg-paper p-4 shadow-sm transition hover:border-terracotta/30"
+                        >
                           <h3 className="font-display text-xl font-semibold leading-tight text-ink">
                             {item.name}
                           </h3>
@@ -111,13 +159,13 @@ export function PreEventMenu({ categories }: { categories: CategoryWithItems[] }
                               {item.description}
                             </p>
                           ) : null}
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                </section>
-              ))}
-            </div>
+                        </article>
+                      ))}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            )}
           </>
         )}
       </main>

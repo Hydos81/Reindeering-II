@@ -10,6 +10,5 @@ export type OverviewData = {
       publicKey: string | null;
       devices: number;
     };
-    storage: { supabaseConfigured: boolean; bucket: string | null };
   };
 };

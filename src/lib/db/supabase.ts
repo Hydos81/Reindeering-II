@@ -28,7 +28,7 @@ type TicketRow = {
 type CategoryRow = { id: string; name: string; sort_order: number; created_at: string };
 type MenuRow = {
   id: string; category_id: string; name: string; description: string | null;
-  image_url: string | null; is_available: boolean; sort_order: number; created_at: string;
+  is_available: boolean; sort_order: number; created_at: string;
 };
 type OrderRow = {
   id: string; order_no: number; guest_name: string; seat: string; status: OrderStatus;
@@ -37,7 +37,7 @@ type OrderRow = {
 };
 type ItemRow = {
   id: string; order_id: string; ticket_id: string; ticket_code: string;
-  menu_item_id: string | null; item_name: string; item_image_url: string | null; quantity: number;
+  menu_item_id: string | null; item_name: string; quantity: number;
   note: string | null;
 };
 
@@ -64,13 +64,13 @@ const toCategory = (row: CategoryRow): Category => ({
 });
 const toMenuItem = (row: MenuRow): MenuItem => ({
   id: row.id, categoryId: row.category_id, name: row.name, description: row.description,
-  imageUrl: row.image_url, isAvailable: Boolean(row.is_available),
+  isAvailable: Boolean(row.is_available),
   sortOrder: row.sort_order, createdAt: row.created_at,
 });
 const toOrderItem = (row: ItemRow): OrderItem => ({
   id: row.id, orderId: row.order_id, ticketId: row.ticket_id, ticketCode: row.ticket_code,
   menuItemId: row.menu_item_id, itemName: row.item_name,
-  itemImageUrl: row.item_image_url, quantity: row.quantity, note: row.note,
+  quantity: row.quantity, note: row.note,
 });
 const toOrder = (row: OrderRow, items: ItemRow[]): Order => ({
   id: row.id, orderNo: row.order_no, guestName: row.guest_name, seat: row.seat,
@@ -267,7 +267,7 @@ export const supabaseRepo: Repo = {
       .eq("category_id", input.categoryId).order("sort_order", { ascending: false }).limit(1).maybeSingle();
     const { data, error } = await supabaseAdmin().from("menu_items").insert({
       category_id: input.categoryId, name: input.name.trim(),
-      description: input.description?.trim() || null, image_url: input.imageUrl?.trim() || null,
+      description: input.description?.trim() || null,
       is_available: input.isAvailable !== false,
       sort_order: input.sortOrder ?? ((last?.sort_order || 0) + 1),
     }).select("*").single();
@@ -285,7 +285,6 @@ export const supabaseRepo: Repo = {
       category_id: input.categoryId ?? row.category_id,
       name: input.name?.trim() ?? row.name,
       description: input.description !== undefined ? input.description?.trim() || null : row.description,
-      image_url: input.imageUrl !== undefined ? input.imageUrl?.trim() || null : row.image_url,
       is_available: input.isAvailable === undefined ? row.is_available : input.isAvailable,
       sort_order: input.sortOrder ?? row.sort_order,
     }).eq("id", id).select("*").single();

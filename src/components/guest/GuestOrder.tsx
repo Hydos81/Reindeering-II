@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -14,22 +13,21 @@ import {
   Heart,
   Info,
   Loader2,
-  MapPin,
   Minus,
   Pencil,
   Plus,
+  Search,
   Ticket,
   User,
   X,
 } from "lucide-react";
 import { Brand } from "@/components/Brand";
-import { DrinkArt } from "@/components/DrinkArt";
 import { ItemNote } from "@/components/ItemNote";
 import { Modal } from "@/components/Modal";
 import { Toast } from "@/components/Toast";
 import type { NoticeTone } from "@/components/Toast";
 import { ApiClientError, apiFetch } from "@/lib/client";
-import { EVENT_VENUE, RESERVATION_MINUTES } from "@/lib/config";
+import { RESERVATION_MINUTES } from "@/lib/config";
 import {
   INVALID_REASON_LABEL,
   cn,
@@ -120,6 +118,73 @@ function twoDigits(value: number) {
   return String(value).padStart(2, "0");
 }
 
+function SessionStatus({
+  guestName,
+  ticketCount,
+  expiresAt,
+  onExpire,
+}: {
+  guestName: string;
+  ticketCount: number;
+  expiresAt: string;
+  onExpire: () => void;
+}) {
+  const [remainingMs, setRemainingMs] = useState(() =>
+    Math.max(0, new Date(expiresAt).getTime() - Date.now()),
+  );
+
+  useEffect(() => {
+    const tick = () => {
+      const next = Math.max(0, new Date(expiresAt).getTime() - Date.now());
+      setRemainingMs(next);
+      if (next <= 0) onExpire();
+    };
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [expiresAt, onExpire]);
+
+  const expired = remainingMs <= 0;
+  const minutesLeft = Math.floor(remainingMs / 60_000);
+  const secondsLeft = Math.floor((remainingMs % 60_000) / 1000);
+  const timeWidth = Math.max(
+    0,
+    Math.min(100, (remainingMs / (RESERVATION_MINUTES * 60_000)) * 100),
+  );
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 pb-2 sm:px-6">
+      <div className="flex items-center justify-between gap-3 text-xs">
+        <p className="truncate text-muted">
+          <span className="font-semibold text-ink">{guestName}</span>
+          <span className="mx-1.5 text-line">·</span>
+          {ticketCount} vé
+        </p>
+        <p
+          className={cn(
+            "flex shrink-0 items-center gap-1.5 font-semibold tabular-nums",
+            expired ? "text-red-600" : minutesLeft < 3 ? "text-amber-700" : "text-sage",
+          )}
+        >
+          <Clock3 className="size-3.5" />
+          {expired
+            ? "Phiên đã hết hạn"
+            : `Còn ${twoDigits(minutesLeft)}:${twoDigits(secondsLeft)}`}
+        </p>
+      </div>
+      <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-line/70">
+        <div
+          className={cn(
+            "h-full rounded-full transition-[width] duration-1000 ease-linear",
+            expired ? "bg-red-500" : minutesLeft < 3 ? "bg-amber-500" : "bg-sage",
+          )}
+          style={{ width: `${timeWidth}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function GuestOrder() {
   const [booting, setBooting] = useState(true);
   const [screen, setScreen] = useState<Screen>("form");
@@ -135,7 +200,8 @@ export function GuestOrder() {
   const [activeCode, setActiveCode] = useState("");
   const [choices, setChoices] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
-  const [clock, setClock] = useState(() => Date.now());
+  const [menuSearch, setMenuSearch] = useState("");
+  const [expired, setExpired] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
@@ -154,6 +220,8 @@ export function GuestOrder() {
       setReservation(data);
       setChoices({});
       setNotes({});
+      setMenuSearch("");
+      setExpired(false);
       setActiveCode(data.tickets[0]?.code ?? "");
       setGuestName(name);
       setSeat(guestSeat);
@@ -207,11 +275,7 @@ export function GuestOrder() {
     })();
   }, [enterReservation]);
 
-  useEffect(() => {
-    if (screen !== "menu") return;
-    const ticker = window.setInterval(() => setClock(Date.now()), 1000);
-    return () => window.clearInterval(ticker);
-  }, [screen]);
+  const handleExpire = useCallback(() => setExpired(true), []);
 
   const tickets = useMemo(() => reservation?.tickets ?? [], [reservation]);
   const menu = useMemo(() => reservation?.menu ?? [], [reservation]);
@@ -220,16 +284,20 @@ export function GuestOrder() {
   const everyTicketPicked = tickets.length > 0 && pickedCount === tickets.length;
   const activeDish = findDish(menu, activeTicket ? choices[activeTicket.code] : undefined);
 
-  const remainingMs = reservation
-    ? Math.max(0, new Date(reservation.expiresAt).getTime() - clock)
-    : 0;
-  const expired = Boolean(reservation) && remainingMs <= 0;
-  const minutesLeft = Math.floor(remainingMs / 60_000);
-  const secondsLeft = Math.floor((remainingMs % 60_000) / 1000);
-  const timeWidth = Math.max(
-    0,
-    Math.min(100, (remainingMs / (RESERVATION_MINUTES * 60_000)) * 100),
-  );
+  const menuQuery = menuSearch.trim().toLocaleLowerCase("vi");
+  const filteredMenu = useMemo(() => {
+    if (!menuQuery) return menu;
+    return menu
+      .map((category) => ({
+        ...category,
+        items: category.items.filter((item) =>
+          `${item.name} ${item.description ?? ""}`
+            .toLocaleLowerCase("vi")
+            .includes(menuQuery),
+        ),
+      }))
+      .filter((category) => category.items.length > 0);
+  }, [menu, menuQuery]);
 
   const reasonsByCode = useMemo(() => {
     const map = new Map<string, InvalidTicketReason>();
@@ -340,6 +408,8 @@ export function GuestOrder() {
     setReservation(null);
     setChoices({});
     setNotes({});
+    setMenuSearch("");
+    setExpired(false);
     setPlaced(null);
     setInvalid([]);
     setFormError(null);
@@ -451,35 +521,12 @@ export function GuestOrder() {
               </button>
             </div>
           </div>
-          <div className="mx-auto max-w-6xl px-4 pb-2 sm:px-6">
-            <div className="flex items-center justify-between gap-3 text-xs">
-              <p className="truncate text-muted">
-                <span className="font-semibold text-ink">{guestName}</span>
-                <span className="mx-1.5 text-line">·</span>
-                {tickets.length} vé
-              </p>
-              <p
-                className={cn(
-                  "flex shrink-0 items-center gap-1.5 font-semibold tabular-nums",
-                  expired ? "text-red-600" : minutesLeft < 3 ? "text-amber-700" : "text-sage",
-                )}
-              >
-                <Clock3 className="size-3.5" />
-                {expired
-                  ? "Phiên đã hết hạn"
-                  : `Còn ${twoDigits(minutesLeft)}:${twoDigits(secondsLeft)}`}
-              </p>
-            </div>
-            <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-line/70">
-              <div
-                className={cn(
-                  "h-full rounded-full transition-[width] duration-1000 ease-linear",
-                  expired ? "bg-red-500" : minutesLeft < 3 ? "bg-amber-500" : "bg-sage",
-                )}
-                style={{ width: `${timeWidth}%` }}
-              />
-            </div>
-          </div>
+          <SessionStatus
+            guestName={guestName}
+            ticketCount={tickets.length}
+            expiresAt={reservation.expiresAt}
+            onExpire={handleExpire}
+          />
         </header>
 
         <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -550,118 +597,146 @@ export function GuestOrder() {
             })}
           </div>
 
-          <div className="no-scrollbar sticky top-[112px] z-20 -mx-4 mt-6 flex gap-2 overflow-x-auto bg-cream/95 px-4 py-3 sm:top-[116px] sm:mx-0 sm:rounded-2xl sm:px-3">
-            {menu.map((category) => (
-              <button
-                key={category.id}
-                type="button"
-                onClick={() =>
-                  document
-                    .getElementById(`menu-${category.id}`)
-                    ?.scrollIntoView({ behavior: "smooth", block: "start" })
-                }
-                className="shrink-0 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-coffee transition hover:border-terracotta/40 hover:text-terracotta-dark"
-              >
-                {category.name}
-              </button>
-            ))}
+          <div className="sticky top-[112px] z-20 -mx-4 mt-6 bg-cream/95 px-4 py-3 sm:top-[116px] sm:mx-0 sm:rounded-2xl sm:px-3">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
+              <input
+                value={menuSearch}
+                onChange={(event) => setMenuSearch(event.target.value)}
+                placeholder="Tìm món nước…"
+                aria-label="Tìm món nước"
+                className="h-11 w-full rounded-xl border border-line bg-paper pl-10 pr-10 text-base outline-none transition placeholder:text-muted focus:border-terracotta focus:ring-4 focus:ring-terracotta/10"
+              />
+              {menuSearch && (
+                <button
+                  type="button"
+                  onClick={() => setMenuSearch("")}
+                  className="absolute right-2.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-cream-deep"
+                  aria-label="Xoá tìm kiếm"
+                >
+                  <X className="size-3.5" />
+                </button>
+              )}
+            </div>
+            <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto">
+              {filteredMenu.map((category) => (
+                <button
+                  key={category.id}
+                  type="button"
+                  onClick={() =>
+                    document
+                      .getElementById(`menu-${category.id}`)
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                  }
+                  className="shrink-0 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-coffee transition hover:border-terracotta/40 hover:text-terracotta-dark"
+                >
+                  {category.name}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="mt-5 space-y-12">
-            {menu.map((category) => (
-              <section
-                key={category.id}
-                id={`menu-${category.id}`}
-                className="scroll-mt-44"
+          {filteredMenu.length === 0 ? (
+            <div className="mt-5 rounded-3xl border border-dashed border-line bg-paper/60 px-5 py-14 text-center">
+              <Search className="mx-auto size-7 text-terracotta-dark" />
+              <p className="mt-3 font-display text-xl font-semibold text-ink">
+                Không tìm thấy món phù hợp
+              </p>
+              <p className="mt-1 text-sm text-muted">
+                Thử từ khoá khác hoặc xoá tìm kiếm để xem toàn bộ menu.
+              </p>
+              <button
+                type="button"
+                onClick={() => setMenuSearch("")}
+                className="mt-4 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-coffee transition hover:border-terracotta/40 hover:text-terracotta-dark"
               >
-                <div className="mb-4 flex items-end justify-between gap-4">
-                  <h2 className="font-display text-2xl font-semibold text-ink">
-                    {category.name}
-                  </h2>
-                  <span className="text-xs text-muted">{category.items.length} món</span>
-                </div>
+                Xoá tìm kiếm
+              </button>
+            </div>
+          ) : (
+            <div className="mt-5 space-y-12">
+              {filteredMenu.map((category) => (
+                <section
+                  key={category.id}
+                  id={`menu-${category.id}`}
+                  className="scroll-mt-56"
+                >
+                  <div className="mb-4 flex items-end justify-between gap-4">
+                    <h2 className="font-display text-2xl font-semibold text-ink">
+                      {category.name}
+                    </h2>
+                    <span className="text-xs text-muted">{category.items.length} món</span>
+                  </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {category.items.map((item) => {
-                    const selectedHere = activeTicket
-                      ? choices[activeTicket.code] === item.id
-                      : false;
-                    const claimedBy = tickets.filter(
-                      (ticket) => choices[ticket.code] === item.id,
-                    );
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        disabled={expired}
-                        onClick={() => pickDish(item)}
-                        className={cn(
-                          "group flex flex-col h-full overflow-hidden rounded-3xl border bg-paper text-left transition-colors duration-200",
-                          selectedHere
-                            ? "border-terracotta shadow-md ring-2 ring-terracotta/20"
-                            : "border-line hover:border-terracotta/40 hover:bg-cream/40",
-                          expired && "cursor-not-allowed opacity-60",
-                        )}
-                      >
-                        <div className="flex items-start justify-between gap-2 px-4 pb-3 pt-4">
-                          <h3 className="font-display text-xl font-semibold leading-tight text-ink">
-                            {item.name}
-                          </h3>
-                        </div>
-                        <div className="relative aspect-[16/9] shrink-0 overflow-hidden">
-                          {item.imageUrl ? (
-                            <img
-                              src={item.imageUrl}
-                              alt={item.name}
-                              loading="lazy"
-                              className="size-full object-cover"
-                            />
-                          ) : (
-                            <DrinkArt name={item.name} className="size-full" />
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {category.items.map((item) => {
+                      const selectedHere = activeTicket
+                        ? choices[activeTicket.code] === item.id
+                        : false;
+                      const claimedBy = tickets.filter(
+                        (ticket) => choices[ticket.code] === item.id,
+                      );
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          disabled={expired}
+                          onClick={() => pickDish(item)}
+                          className={cn(
+                            "group flex h-full flex-col rounded-3xl border bg-paper p-4 text-left transition-colors duration-200",
+                            selectedHere
+                              ? "border-terracotta shadow-md ring-2 ring-terracotta/20"
+                              : "border-line hover:border-terracotta/40 hover:bg-cream/40",
+                            expired && "cursor-not-allowed opacity-60",
                           )}
-                          <div className="absolute inset-0 bg-gradient-to-t from-coffee/25 via-transparent to-transparent" />
-                          <span
-                            className={cn(
-                              "absolute right-3 top-3 grid size-8 place-items-center rounded-full border text-white shadow-sm transition",
-                              selectedHere
-                                ? "border-terracotta bg-terracotta"
-                                : "border-white/50 bg-coffee/80",
-                            )}
-                          >
-                            {selectedHere ? <Check className="size-4" /> : <Plus className="size-4" />}
-                          </span>
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <h3 className="font-display text-xl font-semibold leading-tight text-ink">
+                              {item.name}
+                            </h3>
+                            <span
+                              className={cn(
+                                "grid size-8 shrink-0 place-items-center rounded-full border text-white shadow-sm transition",
+                                selectedHere
+                                  ? "border-terracotta bg-terracotta"
+                                  : "border-line bg-coffee/80",
+                              )}
+                            >
+                              {selectedHere ? <Check className="size-4" /> : <Plus className="size-4" />}
+                            </span>
+                          </div>
                           {claimedBy.length > 0 && (
-                            <div className="absolute bottom-3 left-3 flex max-w-[80%] flex-wrap gap-1">
+                            <div className="mt-2 flex flex-wrap gap-1">
                               {claimedBy.map((ticket) => (
                                 <span
                                   key={ticket.code}
-                                  className="rounded-full bg-paper/95 px-2 py-0.5 font-mono text-xs font-bold text-coffee shadow-sm"
+                                  className="rounded-full bg-cream px-2 py-0.5 font-mono text-xs font-bold text-coffee ring-1 ring-line"
                                 >
                                   {ticket.code}
                                 </span>
                               ))}
                             </div>
                           )}
-                        </div>
-                        <div className="flex flex-1 flex-col justify-between p-4">
-                          {item.description ? (
-                            <p className="text-xs leading-relaxed text-muted break-words">
-                              {item.description}
-                            </p>
-                          ) : <div />}
-                          <div className="mt-3 flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold text-muted">
-                              {selectedHere ? "Đang chọn cho vé này" : "Chạm để chọn"}
-                            </span>
+                          <div className="mt-3 flex flex-1 flex-col justify-between">
+                            {item.description ? (
+                              <p className="text-xs leading-relaxed text-muted break-words">
+                                {item.description}
+                              </p>
+                            ) : <div />}
+                            <div className="mt-3 flex items-center justify-between gap-2">
+                              <span className="text-xs font-semibold text-muted">
+                                {selectedHere ? "Đang chọn cho vé này" : "Chạm để chọn"}
+                              </span>
+                            </div>
                           </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-            ))}
-          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
         </main>
 
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-paper/95 shadow-[0_-18px_50px_-30px_rgba(74,52,40,0.45)] backdrop-blur-xl">

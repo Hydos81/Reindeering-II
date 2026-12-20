@@ -1,26 +1,23 @@
-/* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BadgeCheck,
   Check,
   CupSoda,
   EyeOff,
   FolderOpen,
-  ImagePlus,
   Info,
   Loader2,
   Pencil,
   Plus,
+  Search,
   Trash2,
   TriangleAlert,
-  Upload,
   X,
 } from "lucide-react";
 import { Modal } from "@/components/Modal";
 import { Toast } from "@/components/Toast";
-import { DrinkArt } from "@/components/DrinkArt";
 import {
   Button,
   Card,
@@ -56,6 +53,7 @@ type Notice = { message: string; tone: "success" | "error" | "info" };
 
 export function MenuAdmin() {
   const [categories, setCategories] = useState<CategoryWithItems[]>([]);
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState<string | null>(null);
   const [categoryEditor, setCategoryEditor] = useState<CategoryEditor>(null);
@@ -145,13 +143,33 @@ export function MenuAdmin() {
 
   const items = categories.flatMap((category) => category.items);
   const available = items.filter((item) => item.isAvailable).length;
+  const searchQuery = search.trim().toLocaleLowerCase("vi");
+
+  const visibleCategories = useMemo(() => {
+    if (!searchQuery) return categories;
+    return categories
+      .map((category) => ({
+        ...category,
+        items: category.items.filter((item) =>
+          `${item.name} ${item.description ?? ""}`
+            .toLocaleLowerCase("vi")
+            .includes(searchQuery),
+        ),
+      }))
+      .filter((category) => category.items.length > 0);
+  }, [categories, searchQuery]);
+
+  const visibleItemCount = visibleCategories.reduce(
+    (sum, category) => sum + category.items.length,
+    0,
+  );
 
   return (
     <div>
       <SectionTitle
         eyebrow="Nội dung · Thực đơn"
         title="Menu nước"
-        description="Quản lý nhóm món, món nước, ảnh và trạng thái còn bán. Menu hiển thị ngay cho khách sau check-in."
+        description="Quản lý nhóm món, món nước và trạng thái còn bán. Menu hiển thị ngay cho khách sau check-in."
         actions={
           <>
             <Button onClick={() => setCategoryEditor({ mode: "create" })}>
@@ -182,6 +200,36 @@ export function MenuAdmin() {
         <StatCard label="Tạm ẩn" value={items.length - available} icon={EyeOff} tone="terracotta" />
       </div>
 
+      {categories.length > 0 && (
+        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative w-full sm:max-w-md">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Tìm món theo tên hoặc mô tả…"
+              aria-label="Tìm món trong thực đơn"
+              className="h-11 w-full rounded-xl border border-line bg-cream/40 pl-10 pr-10 text-base outline-none transition placeholder:text-muted focus:border-terracotta focus:bg-paper focus:ring-4 focus:ring-terracotta/10"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="absolute right-2.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-cream-deep"
+                aria-label="Xoá tìm kiếm"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
+          </div>
+          {searchQuery && (
+            <p className="text-xs font-semibold text-muted">
+              {visibleItemCount} món phù hợp
+            </p>
+          )}
+        </div>
+      )}
+
       {loading && categories.length === 0 ? (
         <div className="flex items-center justify-center gap-2 rounded-3xl border border-line bg-paper/80 py-20 text-sm text-muted">
           <Loader2 className="size-4 animate-spin" />
@@ -199,9 +247,16 @@ export function MenuAdmin() {
             </Button>
           }
         />
+      ) : visibleCategories.length === 0 ? (
+        <EmptyState
+          icon={Search}
+          title="Không tìm thấy món phù hợp"
+          description="Thử từ khoá khác hoặc xoá tìm kiếm để xem toàn bộ thực đơn."
+          action={<Button onClick={() => setSearch("")}>Xoá tìm kiếm</Button>}
+        />
       ) : (
         <div className={cn("space-y-4", loading && "opacity-70")}>
-          {categories.map((category) => (
+          {visibleCategories.map((category) => (
             <Card key={category.id} padded={false}>
               <div className="flex flex-col gap-3 border-b border-line/70 bg-cream/40 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                 <div className="flex min-w-0 items-center gap-3">
@@ -281,41 +336,15 @@ export function MenuAdmin() {
                         !item.isAvailable && "opacity-75",
                       )}
                     >
-                      <div className="relative aspect-[4/3] overflow-hidden bg-cream">
-                        {item.imageUrl ? (
-                          <img
-                            src={item.imageUrl}
-                            alt={item.name}
-                            className={cn(
-                              "size-full object-cover",
-                              !item.isAvailable && "grayscale",
-                            )}
-                          />
-                        ) : (
-                          <DrinkArt
-                            name={item.name}
-                            className={cn("size-full", !item.isAvailable && "grayscale")}
-                          />
-                        )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-coffee/25 via-transparent to-transparent" />
-                        <span
-                          className={cn(
-                            "absolute left-2.5 top-2.5 rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset",
-                            item.isAvailable
-                              ? "bg-paper/90 text-sage ring-sage/20"
-                              : "bg-paper/90 text-muted ring-line",
-                          )}
-                        >
-                          {item.isAvailable ? "Đang bán" : "Tạm ẩn"}
-                        </span>
-                        <span className="absolute right-2.5 top-2.5 rounded-full bg-coffee/70 px-2 py-0.5 text-xs font-semibold text-cream/80">
-                          #{item.sortOrder}
-                        </span>
-                      </div>
                       <div className="p-3.5">
-                        <h3 className="truncate font-display text-lg font-semibold leading-tight text-ink">
-                          {item.name}
-                        </h3>
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="truncate font-display text-lg font-semibold leading-tight text-ink">
+                            {item.name}
+                          </h3>
+                          <span className="shrink-0 rounded-full bg-cream px-2 py-0.5 text-xs font-semibold text-muted">
+                            #{item.sortOrder}
+                          </span>
+                        </div>
                         <p className="mt-1 line-clamp-2 min-h-[2.1rem] text-xs leading-relaxed text-muted">
                           {item.description || "Chưa có mô tả cho món này."}
                         </p>
@@ -379,8 +408,8 @@ export function MenuAdmin() {
 
       <div className="mt-4 flex items-start gap-2 rounded-2xl border border-line/70 bg-gold-soft/30 px-4 py-3 text-xs leading-relaxed text-coffee">
         <Info className="mt-0.5 size-3.5 shrink-0 text-terracotta-dark" />
-        Ảnh món nên có tỉ lệ 4:3, dung lượng dưới 6MB. Nếu chưa có ảnh, hệ thống
-        dùng hình minh hoạ theo tên món.
+        Menu của khách hiển thị tên món và mô tả. Món “Tạm ẩn” sẽ không xuất hiện
+        trong menu chọn nước.
       </div>
 
       <CategoryDialog
@@ -578,36 +607,15 @@ function ItemDialog({
   onSaved: (message: string) => void;
 }) {
   const item = state?.mode === "edit" ? state.item : null;
-  const fileRef = useRef<HTMLInputElement | null>(null);
   const [name, setName] = useState(item?.name ?? "");
   const [description, setDescription] = useState(item?.description ?? "");
   const [categoryId, setCategoryId] = useState(
     state?.categoryId ?? categories[0]?.id ?? "",
   );
-  const [imageUrl, setImageUrl] = useState(item?.imageUrl ?? "");
   const [isAvailable, setIsAvailable] = useState(item?.isAvailable ?? true);
   const [sortOrder, setSortOrder] = useState(item ? String(item.sortOrder) : "");
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  async function uploadFile(file: File) {
-    setUploading(true);
-    setError(null);
-    try {
-      const form = new FormData();
-      form.append("file", file);
-      const data = await adminFetch<{ ok: true; url: string }>("/api/admin/upload", {
-        method: "POST",
-        body: form,
-      });
-      setImageUrl(data.url);
-    } catch (uploadError) {
-      setError(errorMessage(uploadError, "Không tải được ảnh lên."));
-    } finally {
-      setUploading(false);
-    }
-  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -618,7 +626,6 @@ function ItemDialog({
         categoryId,
         name,
         description,
-        imageUrl,
         isAvailable,
         sortOrder: sortOrder.trim() ? Number(sortOrder) : undefined,
       };
@@ -646,20 +653,20 @@ function ItemDialog({
     <Modal
       open={state !== null}
       onClose={() => {
-        if (!saving && !uploading) onClose();
+        if (!saving) onClose();
       }}
       title={item ? "Sửa món nước" : "Thêm món nước"}
       description="Món đang bán sẽ hiện ngay trong menu chọn nước của khách."
       footer={
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button onClick={onClose} disabled={saving || uploading}>
+          <Button onClick={onClose} disabled={saving}>
             Huỷ
           </Button>
           <Button
             variant="primary"
             type="submit"
             form="item-editor-form"
-            disabled={saving || uploading || !name.trim() || !categoryId}
+            disabled={saving || !name.trim() || !categoryId}
           >
             {saving && <Loader2 className="size-4 animate-spin" />}
             Lưu món
@@ -715,65 +722,6 @@ function ItemDialog({
             className={textareaClass}
           />
         </Field>
-
-        <div>
-          <p className="mb-1.5 text-xs font-semibold text-coffee">
-            Ảnh món
-          </p>
-          <div className="flex flex-col gap-3 rounded-2xl border border-line bg-cream/40 p-3 sm:flex-row">
-            <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl border border-line bg-paper sm:w-36">
-              {imageUrl ? (
-                <>
-                  <img src={imageUrl} alt="Ảnh xem trước" className="size-full object-cover" />
-                  <button
-                    type="button"
-                    onClick={() => setImageUrl("")}
-                    className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-coffee/75 text-cream backdrop-blur transition hover:bg-red-600"
-                    aria-label="Xoá ảnh"
-                  >
-                    <X className="size-3.5" />
-                  </button>
-                </>
-              ) : (
-                <div className="grid size-full place-items-center text-muted">
-                  <ImagePlus className="size-6" />
-                </div>
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-                className="hidden"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  if (file) void uploadFile(file);
-                }}
-              />
-              <Button onClick={() => fileRef.current?.click()} disabled={uploading}>
-                {uploading ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Upload className="size-4" />
-                )}
-                {uploading ? "Đang tải ảnh…" : "Chọn ảnh từ máy"}
-              </Button>
-              <p className="mt-2 text-xs leading-relaxed text-muted">
-                JPG, PNG, WEBP, GIF hoặc AVIF · tối đa 6MB. Ảnh được lưu trên máy
-                chủ hoặc Supabase Storage.
-              </p>
-              <input
-                value={imageUrl}
-                onChange={(event) => setImageUrl(event.target.value)}
-                placeholder="Hoặc dán đường dẫn ảnh https://…"
-                aria-label="Đường dẫn ảnh"
-                className="mt-2 h-9 w-full rounded-lg border border-line bg-paper px-2.5 text-base outline-none transition focus:border-terracotta focus:ring-4 focus:ring-terracotta/10"
-              />
-            </div>
-          </div>
-        </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Thứ tự trong nhóm" htmlFor="item-order">
